@@ -1,0 +1,115 @@
+rules_version = '2';
+
+// Turan Kengeşi — yetki kuralları
+// ÖNEMLİ: Aşağıdaki KURUCU_EPOSTA değerini dernek başkanının e-postasıyla değiştirin
+// (.env.local içindeki NEXT_PUBLIC_FOUNDER_EMAIL ile aynı olmalı).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function founder() {
+      return signedIn() && request.auth.token.email == 'KURUCU_EPOSTA@ornek.com';
+    }
+    function userPath(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function hasAcct() { return signedIn() && exists(userPath(request.auth.uid)); }
+    function acct() { return get(userPath(request.auth.uid)).data; }
+    function staff() { return hasAcct() && acct().active == true; }
+    function admin() { return staff() && acct().role == 'admin'; }
+    function trusted() { return staff() && (acct().role == 'admin' || acct().trusted == true); }
+
+    function validInvite() {
+      let inv = get(/databases/$(database)/documents/invites/$(request.resource.data.inviteToken)).data;
+      return inv.email == request.auth.token.email
+        && inv.used == false
+        && request.resource.data.role == inv.role
+        && request.resource.data.active == true
+        && request.resource.data.trusted == false;
+    }
+
+    // Site ayarları: herkes okur, sadece admin değiştirir
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if admin();
+    }
+
+    // Hesaplar (rol, aktiflik). Kişi kendi hesabını okur, admin hepsini yönetir.
+    match /users/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || admin();
+      allow create: if signedIn() && request.auth.uid == uid
+        && ((founder() && request.resource.data.role == 'admin') || validInvite());
+      // Admin kendi hesabını kilitleyemesin / rolünü düşüremesin
+      allow update, delete: if admin() && uid != request.auth.uid;
+    }
+
+    // Herkese açık yazar profilleri (e-posta burada TUTULMAZ)
+    match /profiles/{uid} {
+      function okFields() {
+        return request.resource.data.keys().hasOnly(['name', 'title', 'bio', 'photoURL', 'social']);
+      }
+      allow read: if true;
+      allow create: if signedIn() && request.auth.uid == uid && existsAfter(userPath(uid)) && okFields();
+      allow update: if okFields() && ((signedIn() && request.auth.uid == uid && staff()) || admin());
+      allow delete: if admin();
+    }
+
+    // Davetler: bağlantıdaki gizli kimlik (doc id) ile okunur
+    match /invites/{token} {
+      allow get: if true;
+      allow list, create, delete: if admin();
+      allow update: if admin() || (
+        signedIn()
+        && resource.data.email == request.auth.token.email
+        && resource.data.used == false
+        && request.resource.data.used == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'usedBy'])
+      );
+    }
+
+    // Makaleler
+    match /articles/{id} {
+      function own() { return resource.data.authorId == request.auth.uid; }
+      function okStatus() {
+        return request.resource.data.status in ['draft', 'pending']
+          || (request.resource.data.status == 'published' && trusted());
+      }
+      allow read: if resource.data.status == 'published'
+        || admin()
+        || (staff() && resource.data.authorId == request.auth.uid);
+      allow create: if staff()
+        && request.resource.data.authorId == request.auth.uid
+        && okStatus();
+      allow update: if admin() || (
+        staff() && own()
+        && request.resource.data.authorId == request.auth.uid
+        && okStatus()
+      );
+      allow delete: if admin() || (staff() && own() && resource.data.status != 'published');
+    }
+
+    // Etkinlikler
+    match /events/{id} {
+      allow read: if resource.data.published == true || staff();
+      allow write: if admin();
+    }
+
+    // Üyelik başvuruları ve iletişim mesajları: herkes gönderir, sadece admin okur
+    match /inbox/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['kind', 'name', 'email', 'phone', 'city', 'message', 'read', 'createdAt'])
+        && request.resource.data.kind in ['membership', 'contact']
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 100
+        && request.resource.data.email is string && request.resource.data.email.size() <= 150
+        && request.resource.data.message is string && request.resource.data.message.size() <= 3000
+        && request.resource.data.read == false
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if admin();
+    }
+
+    // Medya galerisi kayıtları
+    match /media/{id} {
+      allow read: if staff();
+      allow create: if staff() && request.resource.data.uploadedBy == request.auth.uid;
+      allow delete: if admin() || (staff() && resource.data.uploadedBy == request.auth.uid);
+    }
+  }
+}

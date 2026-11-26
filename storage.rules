@@ -1,0 +1,36 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function userDoc() {
+      return /databases/(default)/documents/users/$(request.auth.uid);
+    }
+    function staff() {
+      return request.auth != null
+        && firestore.exists(userDoc())
+        && firestore.get(userDoc()).data.active == true;
+    }
+    function admin() { return staff() && firestore.get(userDoc()).data.role == 'admin'; }
+    function image() {
+      return request.resource.contentType.matches('image/.*')
+        && request.resource.size < 8 * 1024 * 1024;
+    }
+
+    // Görseller sitede herkese açık gösterilir
+    match /{all=**} {
+      allow read: if true;
+    }
+
+    // Her ekip üyesi sadece kendi klasörüne yükler; admin her şeyi silebilir
+    match /uploads/{uid}/{file} {
+      allow create, update: if staff() && request.auth.uid == uid && image();
+      allow delete: if admin() || (staff() && request.auth.uid == uid);
+    }
+
+    // Logo vb. site dosyaları
+    match /site/{file} {
+      allow create, update: if admin() && image();
+      allow delete: if admin();
+    }
+  }
+}

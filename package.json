@@ -1,0 +1,35 @@
+{
+  "name": "turan-kengesi",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Turan Kengeşi dernek sitesi ve yönetim paneli (Next.js + Firebase)",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "demo": "NEXT_PUBLIC_DEMO=1 DEMO_PORT=3100 next dev -p 3100",
+    "demo:reset": "rm -rf .demo-data.json .demo-uploads",
+    "deploy:rules": "firebase deploy --only firestore:rules,firestore:indexes,storage"
+  },
+  "dependencies": {
+    "@fontsource/cinzel": "5.3.0",
+    "@fontsource/dancing-script": "5.3.0",
+    "clsx": "2.1.1",
+    "firebase": "12.19.0",
+    "lucide-react": "0.575.0",
+    "next": "16.1.6",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "sanitize-html": "2.17.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.2.1",
+    "@types/node": "22.20.4",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "@types/sanitize-html": "2.16.0",
+    "tailwindcss": "4.2.1",
+    "typescript": "5.9.3"
+  }
+}
