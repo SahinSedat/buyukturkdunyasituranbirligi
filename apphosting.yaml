@@ -25,5 +25,5 @@ env:
     value: 1:67853634690:web:89638517170b447dd8389b
     availability: [BUILD, RUNTIME]
   - variable: NEXT_PUBLIC_FOUNDER_EMAIL
-    value: DOLDURULACAK
+    value: iletisim@turkdunyasituranbirligi.com
     availability: [BUILD, RUNTIME]

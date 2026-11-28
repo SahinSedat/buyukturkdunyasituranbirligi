@@ -5,5 +5,20 @@
   },
   "storage": {
     "rules": "storage.rules"
-  }
+  },
+  "apphosting": [
+    {
+      "backendId": "turan-kengesi",
+      "rootDir": "/",
+      "ignore": [
+        "node_modules",
+        ".git",
+        ".next",
+        ".demo-data.json",
+        ".demo-uploads",
+        "firebase-debug.log",
+        "*.tsbuildinfo"
+      ]
+    }
+  ]
 }
