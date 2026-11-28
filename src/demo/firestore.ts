@@ -32,13 +32,14 @@ export class Query {
   ) {}
 }
 
-export function collection(_db: any, col: string) {
-  return new CollectionReference(col);
+export function collection(_db: any, ...segs: string[]) {
+  return new CollectionReference(segs.join("/"));
 }
 
-export function doc(a: any, col?: string, id?: string) {
-  if (a instanceof CollectionReference) return new DocumentReference(a.col, col ?? rid());
-  return new DocumentReference(col as string, id ?? rid());
+export function doc(a: any, ...segs: string[]) {
+  if (a instanceof CollectionReference) return new DocumentReference(a.col, segs[0] ?? rid());
+  if (segs.length % 2 === 1) return new DocumentReference(segs.join("/"), rid());
+  return new DocumentReference(segs.slice(0, -1).join("/"), segs[segs.length - 1]);
 }
 
 export const where = (f: string, op: string, v: any) => ({ kind: "where", f, op, v: encode(v) });
@@ -155,4 +156,9 @@ export function onSnapshot(target: any, next: (s: any) => void, err?: (e: any) =
     window.removeEventListener("demo-change", h);
     clearInterval(t);
   };
+}
+
+export async function getCountFromServer(q: Query | CollectionReference) {
+  const s = await getDocs(q);
+  return { data: () => ({ count: s.size }) };
 }

@@ -116,9 +116,130 @@ export interface SiteSettings {
   address: string;
   social: Social;
   categories: string[];
+  /** Resmi dernek adı (formlar, KVKK metinleri) */
+  officialName: string;
+  presidentName: string;
+  entryFee: string;
+  annualFee: string;
+  duesText: string;
+  donationText: string;
+  bankAccounts: BankAccount[];
+  /** Admin'in yüklediği boş üyelik formu (PDF) — boşsa site kendi yazdırılabilir formunu kullanır */
+  membershipFormURL: string;
+  statuteURL: string;
+}
+
+export interface BankAccount {
+  bank: string;
+  holder: string;
+  iban: string;
+  purpose: "aidat" | "bagis" | "genel";
+}
+
+/* ---------------- Dernek üyeliği ---------------- */
+
+export type AssocStatus = "none" | "pending" | "approved" | "rejected" | "passive";
+
+export interface MemberForm {
+  tc: string;
+  parents: string;
+  birthPlaceDate: string;
+  job: string;
+  education: string;
+  blood: string;
+  homeAddress: string;
+  workAddress: string;
+}
+
+/** members/{id} — site hesabı + dernek üyeliği (id = uid; admin'in eklediği kayıtlarda rastgele) */
+export interface Member {
+  id: string;
+  uid: string | null;
+  email: string;
+  name: string;
+  phone: string;
+  status: AssocStatus;
+  source: "online" | "admin";
+  form?: MemberForm;
+  photoPath?: string;
+  signedFormPath?: string;
+  memberNo?: number | null;
+  decisionNo?: string;
+  decisionDate?: string;
+  adminNote?: string;
+  verifyId?: string;
+  consentAt?: Timestamp;
+  appliedAt?: Timestamp | null;
+  approvedAt?: Timestamp | null;
+  createdAt?: Timestamp;
+}
+
+export const ASSOC_STATUS_LABEL: Record<AssocStatus, string> = {
+  none: "Başvuru yok",
+  pending: "Başvuru inceleniyor",
+  approved: "Aktif üye",
+  rejected: "Başvuru reddedildi",
+  passive: "Pasif üye",
+};
+
+export const EMPTY_MEMBER_FORM: MemberForm = {
+  tc: "", parents: "", birthPlaceDate: "", job: "", education: "", blood: "", homeAddress: "", workAddress: "",
+};
+
+/* ---------------- Ödemeler ---------------- */
+
+export type PaymentStatus = "pending" | "approved" | "rejected";
+
+export interface Payment {
+  id: string;
+  kind: "dues" | "donation";
+  uid: string | null;
+  name: string;
+  email: string;
+  phone: string;
+  amount: number;
+  period: string;
+  note: string;
+  filePath: string;
+  fileName: string;
+  status: PaymentStatus;
+  adminNote?: string;
+  createdAt?: Timestamp;
+}
+
+export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
+  pending: "İnceleniyor",
+  approved: "Onaylandı",
+  rejected: "Reddedildi",
+};
+
+/* ---------------- Anket ve sayfalar ---------------- */
+
+export interface Poll {
+  id: string;
+  question: string;
+  options: string[];
+  active: boolean;
+  showResults: boolean;
+  createdAt?: Timestamp;
+}
+
+export interface SitePage {
+  title: string;
+  content: string;
+  updatedAt?: Timestamp;
 }
 
 export const DEFAULT_SETTINGS: SiteSettings = {
+  officialName: "Türk İslam Dünyası Turan Keneşi Sosyal Yardımlaşma ve Dayanışma Derneği",
+  presidentName: "Adnan Şimşek",
+  entryFee: "",
+  annualFee: "",
+  duesText: "Yıllık aidatınızı aşağıdaki hesaba açıklama kısmına adınızı ve üye numaranızı yazarak yatırabilir, dekontu bu sayfadan yükleyebilirsiniz.",
+  donationText: "Derneğimizin kültür, eğitim ve sosyal yardımlaşma faaliyetlerine bağışlarınızla destek olabilirsiniz. Bağışınızı yaptıktan sonra dekontu yükleyerek bize iletebilirsiniz.",
+  bankAccounts: [],
+  membershipFormURL: "",
+  statuteURL: "",
   namePrefix: "Büyük Türk Dünyası",
   name: "Turan Kengeşi",
   nameSuffix: "Derneği",

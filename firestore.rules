@@ -105,6 +105,87 @@ service cloud.firestore {
       allow read, update, delete: if admin();
     }
 
+    // Site hesabı + dernek üyeliği. Kişi kendi kaydını görür; onay/üye no sadece admin.
+    match /members/{id} {
+      function userKeys() {
+        return ['name', 'phone', 'form', 'photoPath', 'signedFormPath', 'status', 'appliedAt', 'consentAt'];
+      }
+      function ownDoc() { return signedIn() && id == request.auth.uid; }
+      allow read: if admin() || ownDoc();
+      allow create: if admin() || (
+        ownDoc()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.status in ['none', 'pending']
+        && request.resource.data.source == 'online'
+        && !('memberNo' in request.resource.data)
+      );
+      allow update: if admin() || (
+        ownDoc() && resource.data.uid == request.auth.uid && (
+          // Başvuru aşamasında form doldurulur ve "pending"e gönderilir
+          (resource.data.status in ['none', 'rejected', 'pending']
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(userKeys())
+            && (request.resource.data.status == resource.data.status
+                || (resource.data.status in ['none', 'rejected'] && request.resource.data.status == 'pending')))
+          // Onaylı üye sadece telefonunu güncelleyebilir
+          || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phone'])
+        )
+      );
+      allow delete: if admin();
+    }
+
+    // Üyelik sorgulama: belge kimliği = sha256(üyeNo|TC). Listeleme kapalı.
+    match /memberVerify/{key} {
+      allow get: if true;
+      allow list: if false;
+      allow write: if admin();
+    }
+
+    // Aidat ve bağış bildirimleri (dekont)
+    match /payments/{id} {
+      function okPayment() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['kind', 'uid', 'name', 'email', 'phone', 'amount', 'period', 'note', 'filePath', 'fileName', 'status', 'createdAt'])
+          && d.status == 'pending'
+          && d.amount is number && d.amount > 0 && d.amount < 10000000
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 120
+          && d.note is string && d.note.size() <= 1000
+          && d.filePath is string && d.filePath.size() < 300
+          && d.createdAt == request.time;
+      }
+      allow create: if okPayment() && (
+        (request.resource.data.kind == 'donation'
+          && (request.resource.data.uid == null || (signedIn() && request.resource.data.uid == request.auth.uid)))
+        || (request.resource.data.kind == 'dues' && signedIn()
+          && request.resource.data.uid == request.auth.uid
+          && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.status in ['approved', 'passive'])
+      );
+      allow read: if admin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow update, delete: if admin();
+    }
+
+    // Anketler: herkes görür ve oy verir (oy belgesi değiştirilemez)
+    match /polls/{pollId} {
+      allow read: if true;
+      allow write: if admin();
+      match /votes/{voteId} {
+        allow read: if true;
+        allow create: if get(/databases/$(database)/documents/polls/$(pollId)).data.active == true
+          && request.resource.data.keys().hasOnly(['option', 'createdAt'])
+          && request.resource.data.option is int
+          && request.resource.data.option >= 0
+          && request.resource.data.option < get(/databases/$(database)/documents/polls/$(pollId)).data.options.size()
+          && (!signedIn() || voteId == request.auth.uid);
+        allow delete: if admin();
+      }
+    }
+
+    // Panelden düzenlenen sayfalar (KVKK, sözleşmeler, faaliyetler)
+    match /pages/{slug} {
+      allow read: if true;
+      allow write: if admin();
+    }
+
     // Medya galerisi kayıtları
     match /media/{id} {
       allow read: if staff();

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { fmtDate } from "@/lib/format";
 import type { Article, Profile, SiteSettings, Social } from "@/lib/types";
 import { SOCIAL_FIELDS } from "@/lib/types";
+import { CookieBanner, CookieSettingsLink } from "./PublicUI";
 import SiteHeader from "./SiteHeader";
 import { Avatar } from "./ui";
 
@@ -13,6 +14,7 @@ export function PublicShell({ s, children }: { s: SiteSettings; children: React.
       <SiteHeader s={s} />
       <div className="flex-1">{children}</div>
       <SiteFooter s={s} />
+      <CookieBanner />
     </div>
   );
 }
@@ -79,11 +81,20 @@ export function SocialLinks({ social, className = "" }: { social?: Social; class
 export function SiteFooter({ s }: { s: SiteSettings }) {
   const links = [
     ["Derneğimiz", "/dernegimiz"],
+    ["Faaliyetlerimiz", "/faaliyetler"],
     ["Makaleler", "/makaleler"],
     ["Etkinlikler", "/etkinlikler"],
     ["Galeri", "/galeri"],
-    ["Üyelik", "/uyelik"],
+    ["Anketler", "/anket"],
+    ["Üyelik Başvurusu", "/uyelik"],
+    ["Üyelik Sorgulama", "/uyelik-sorgula"],
+    ["Aidat ve Bağış", "/bagis"],
     ["İletişim", "/iletisim"],
+  ];
+  const legal = [
+    ["KVKK Aydınlatma Metni", "/sayfa/kvkk"],
+    ["Kullanıcı Sözleşmesi", "/sayfa/kullanici-sozlesmesi"],
+    ["Çerez Politikası", "/sayfa/cerez-politikasi"],
   ];
   return (
     <footer className="mt-24 border-t border-gold/30 bg-navy-950">
@@ -138,11 +149,16 @@ export function SiteFooter({ s }: { s: SiteSettings }) {
           </ul>
         </div>
       </div>
-      <div className="border-t border-white/5 py-5 text-center text-xs text-slate-500">
-        © {new Date().getFullYear()} {s.namePrefix} {s.name} {s.nameSuffix} · Tüm hakları saklıdır ·{" "}
-        <Link href="/giris" className="hover:text-slate-300">
-          Yönetim
-        </Link>
+      <div className="border-t border-white/5 px-4 py-5 text-center text-xs text-slate-500">
+        <div className="mb-2 flex flex-wrap justify-center gap-x-4 gap-y-1">
+          {legal.map(([l, h]) => (
+            <Link key={h} href={h} className="hover:text-slate-300">
+              {l}
+            </Link>
+          ))}
+          <CookieSettingsLink />
+        </div>
+        © {new Date().getFullYear()} {s.officialName || `${s.namePrefix} ${s.name} ${s.nameSuffix}`} · Tüm hakları saklıdır
       </div>
     </footer>
   );

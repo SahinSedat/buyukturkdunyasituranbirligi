@@ -15,22 +15,44 @@ service firebase.storage {
       return request.resource.contentType.matches('image/.*')
         && request.resource.size < 8 * 1024 * 1024;
     }
-
-    // Görseller sitede herkese açık gösterilir
-    match /{all=**} {
-      allow read: if true;
+    function document() {
+      return (request.resource.contentType.matches('image/.*') || request.resource.contentType == 'application/pdf')
+        && request.resource.size < 10 * 1024 * 1024;
     }
+    function owner(uid) { return request.auth != null && request.auth.uid == uid; }
 
-    // Her ekip üyesi sadece kendi klasörüne yükler; admin her şeyi silebilir
+    // Makale/etkinlik görselleri: herkese açık; her ekip üyesi kendi klasörüne yükler
     match /uploads/{uid}/{file} {
+      allow read: if true;
       allow create, update: if staff() && request.auth.uid == uid && image();
       allow delete: if admin() || (staff() && request.auth.uid == uid);
     }
 
-    // Logo vb. site dosyaları
+    // Logo, slaytlar, boş üyelik formu, tüzük: herkese açık
     match /site/{file} {
-      allow create, update: if admin() && image();
+      allow read: if true;
+      allow create, update: if admin() && document();
       allow delete: if admin();
+    }
+
+    // Üyelik belgeleri (vesikalık, imzalı form): sadece sahibi ve admin
+    match /members/{uid}/{file} {
+      allow read: if owner(uid) || admin();
+      allow create: if owner(uid) && document();
+      allow delete: if admin();
+    }
+
+    // Aidat dekontları: sadece sahibi ve admin
+    match /receipts/{uid}/{file} {
+      allow read: if owner(uid) || admin();
+      allow create: if owner(uid) && document();
+      allow delete: if admin();
+    }
+
+    // Bağış dekontları: herkes yükleyebilir, sadece admin görür
+    match /donations/{file} {
+      allow read, delete: if admin();
+      allow create: if document();
     }
   }
 }

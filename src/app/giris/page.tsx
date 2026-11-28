@@ -11,16 +11,19 @@ import { auth } from "@/lib/client";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { user, loading } = useAuth();
+  const { user, loading, isStaff, account } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
 
+  // Ekip üyeleri panele, diğer herkes "Hesabım" sayfasına
   useEffect(() => {
-    if (!loading && user) router.replace("/panel");
-  }, [loading, user, router]);
+    if (loading || !user) return;
+    const next = new URLSearchParams(window.location.search).get("next");
+    router.replace(isStaff || account ? "/panel" : next && next.startsWith("/") ? next : "/hesabim");
+  }, [loading, user, isStaff, account, router]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -28,7 +31,6 @@ export default function LoginPage() {
     setError("");
     try {
       await signInWithEmailAndPassword(auth, email.trim(), password);
-      router.replace("/panel");
     } catch (err) {
       setError(authErrorTR(err));
     } finally {
@@ -49,7 +51,7 @@ export default function LoginPage() {
   }
 
   return (
-    <AuthCard title="Giriş yap" desc="Yönetici ve editörler buradan giriş yapar.">
+    <AuthCard title="Giriş yap" desc="Üyeler, yöneticiler ve editörler buradan giriş yapar.">
       <form onSubmit={submit} className="space-y-4">
         <div>
           <label className="label">E-posta</label>
@@ -68,8 +70,8 @@ export default function LoginPage() {
           <button type="button" onClick={reset} className="text-brand hover:underline">
             Şifremi unuttum
           </button>
-          <Link href="/kurulum" className="text-slate-500 hover:underline">
-            İlk kurulum
+          <Link href="/kayit" className="font-medium text-brand hover:underline">
+            Hesabın yok mu? Üye ol
           </Link>
         </div>
       </form>
@@ -80,6 +82,8 @@ export default function LoginPage() {
             ["admin@turankengesi.org", "Yönetici — Mehmet Kaya"],
             ["ahmet@turankengesi.org", "Editör — Ahmet Yılmaz"],
             ["ayse@turankengesi.org", "Güvenilir editör — Ayşe Demir"],
+            ["uye@turankengesi.org", "Dernek üyesi — Kerem Aslan"],
+            ["basvuru@turankengesi.org", "Başvurusu bekleyen — Zeynep Arslan"],
           ].map(([m, l]) => (
             <button
               key={m}

@@ -1,9 +1,10 @@
-import { ArrowRight, BookOpen, CalendarDays, ChevronRight, FilePenLine, Map, MapPin, UserPlus, Users } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarDays, ChevronRight, FilePenLine, HandHeart, Map, MapPin, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
 import HeroSlider from "@/components/HeroSlider";
+import { PollCard } from "@/components/PublicUI";
 import { ArticleCard, PublicShell, SectionTitle } from "@/components/SiteChrome";
 import { fmtDate, toDate } from "@/lib/format";
-import { getEvents, getProfiles, getPublishedArticles, getSettings } from "@/lib/public";
+import { getActivePolls, getEvents, getProfiles, getPublishedArticles, getSettings } from "@/lib/public";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ const QUICK = [
 ];
 
 export default async function Home() {
-  const [s, articles, events] = await Promise.all([getSettings(), getPublishedArticles(10), getEvents(true)]);
+  const [s, articles, events, polls] = await Promise.all([getSettings(), getPublishedArticles(10), getEvents(true), getActivePolls()]);
   const authors = await getProfiles(articles.map((a) => a.authorId));
   const [featured, ...rest] = articles;
 
@@ -27,16 +28,16 @@ export default async function Home() {
 
       <main className="mx-auto max-w-[1400px] px-4 sm:px-6">
         {/* Hızlı erişim */}
-        <section className="relative z-10 -mt-12 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        <section className="relative z-10 -mt-10 grid grid-cols-2 gap-2.5 sm:-mt-12 sm:gap-3 md:grid-cols-3 xl:grid-cols-6">
           {QUICK.map((q) => (
             <Link
               key={q.title}
               href={q.href}
-              className="gold-border group flex items-center gap-3 rounded-xl bg-navy-900/90 px-4 py-4 backdrop-blur transition hover:-translate-y-0.5 hover:bg-navy-800"
+              className="gold-border group flex items-center gap-2.5 rounded-xl bg-navy-900/90 px-3 py-3.5 backdrop-blur sm:gap-3 sm:px-4 sm:py-4 transition hover:-translate-y-0.5 hover:bg-navy-800"
             >
-              <q.icon className="h-8 w-8 shrink-0 text-gold" strokeWidth={1.5} />
+              <q.icon className="h-7 w-7 shrink-0 text-gold sm:h-8 sm:w-8" strokeWidth={1.5} />
               <div className="min-w-0 flex-1">
-                <div className="font-semibold text-white">{q.title}</div>
+                <div className="truncate text-sm font-semibold text-white sm:text-base">{q.title}</div>
                 <div className="truncate text-xs text-slate-400">{q.text}</div>
               </div>
               <ChevronRight className="hidden h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-white sm:block" />
@@ -151,18 +152,26 @@ export default async function Home() {
           </section>
         )}
 
-        {/* Üyelik çağrısı */}
-        <section className="gold-border relative mt-16 overflow-hidden rounded-2xl bg-gradient-to-r from-navy-900 via-navy-800 to-navy-900 px-6 py-10 text-center sm:px-10">
-          <div className="twinkle absolute inset-0 opacity-40" />
-          <div className="relative">
-            <p className="font-script text-3xl text-white sm:text-4xl">{s.slogan}</p>
-            <p className="mx-auto mt-3 max-w-2xl text-slate-300">
-              Türk dünyasının ortak geleceği için çalışan derneğimize katılın; etkinliklerimizden ve yayınlarımızdan ilk siz haberdar olun.
-            </p>
-            <Link href="/uyelik" className="btn-red mt-6">
-              <UserPlus className="h-4 w-4" /> Üye Ol
-            </Link>
+        {/* Üyelik, bağış ve anket */}
+        <section className={`mt-16 grid gap-5 ${polls.length ? "lg:grid-cols-[1.3fr_1fr]" : ""}`}>
+          <div className="gold-border relative overflow-hidden rounded-2xl bg-gradient-to-r from-navy-900 via-navy-800 to-navy-900 px-5 py-10 text-center sm:px-10">
+            <div className="twinkle absolute inset-0 opacity-40" />
+            <div className="relative">
+              <p className="font-script text-3xl text-white sm:text-4xl">{s.slogan}</p>
+              <p className="mx-auto mt-3 max-w-2xl text-slate-300">
+                Türk dünyasının ortak geleceği için çalışan derneğimize katılın ya da faaliyetlerimize bağışınızla destek olun.
+              </p>
+              <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+                <Link href="/uyelik" className="btn-red">
+                  <UserPlus className="h-4 w-4" /> Üye Ol
+                </Link>
+                <Link href="/bagis" className="btn-ghost-light">
+                  <HandHeart className="h-4 w-4" /> Bağış Yap
+                </Link>
+              </div>
+            </div>
           </div>
+          {polls[0] && <PollCard poll={polls[0]} />}
         </section>
       </main>
     </PublicShell>

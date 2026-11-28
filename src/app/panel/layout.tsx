@@ -3,7 +3,7 @@
 import clsx from "clsx";
 import { signOut } from "firebase/auth";
 import {
-  CalendarDays, ExternalLink, Images, Inbox, LayoutDashboard, LogOut, Menu, Newspaper, Settings, UserRound, Users, X,
+  BadgeCheck, CalendarDays, ExternalLink, FileText, Images, Inbox, Vote, Wallet, LayoutDashboard, LogOut, Menu, Newspaper, Settings, UserRound, Users, X,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -17,8 +17,12 @@ const NAV = [
   { href: "/panel/makaleler", label: "Makaleler", icon: Newspaper },
   { href: "/panel/etkinlikler", label: "Etkinlikler", icon: CalendarDays, admin: true },
   { href: "/panel/medya", label: "Medya Galerisi", icon: Images },
-  { href: "/panel/ekip", label: "Üyeler ve Editörler", icon: Users, admin: true },
+  { href: "/panel/uyeler", label: "Dernek Üyeleri", icon: BadgeCheck, admin: true },
+  { href: "/panel/odemeler", label: "Aidat ve Bağışlar", icon: Wallet, admin: true },
+  { href: "/panel/anketler", label: "Anketler", icon: Vote, admin: true },
   { href: "/panel/gelen-kutusu", label: "Gelen Kutusu", icon: Inbox, admin: true },
+  { href: "/panel/ekip", label: "Yayın Ekibi", icon: Users, admin: true },
+  { href: "/panel/sayfalar", label: "Sayfalar", icon: FileText, admin: true },
   { href: "/panel/profil", label: "Profilim", icon: UserRound },
   { href: "/panel/ayarlar", label: "Site Ayarları", icon: Settings, admin: true },
 ];
@@ -31,11 +35,13 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
 
   useEffect(() => {
     if (!loading && !user) router.replace("/giris");
-  }, [loading, user, router]);
+    // Ekip üyesi olmayanlar (site üyeleri) kendi hesap sayfalarına
+    else if (!loading && user && !account) router.replace("/hesabim");
+  }, [loading, user, account, router]);
 
   useEffect(() => setOpen(false), [pathname]);
 
-  if (loading || !user) return <Spinner />;
+  if (loading || !user || !account) return <Spinner />;
 
   if (!account || !account.active) {
     return (
@@ -68,13 +74,13 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
         </div>
       </div>
       <div className="mx-5 border-t border-slate-100" />
-      <ul className="flex-1 space-y-0.5 px-3 py-4">
+      <ul className="flex-1 space-y-0.5 overflow-y-auto px-3 py-3">
         {items.map((n) => (
           <li key={n.href}>
             <Link
               href={n.href}
               className={clsx(
-                "flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] transition",
+                "flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] transition",
                 active(n.href) ? "bg-brand-soft font-medium text-brand-dark" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900",
               )}
             >

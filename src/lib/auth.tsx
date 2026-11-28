@@ -5,14 +5,18 @@ import { doc, onSnapshot, serverTimestamp, writeBatch } from "firebase/firestore
 import { createContext, useContext, useEffect, useState } from "react";
 import { auth } from "./client";
 import { db } from "./firebase";
-import { DEFAULT_SETTINGS, type Account, type Profile, type SiteSettings } from "./types";
+import { DEFAULT_SETTINGS, type Account, type Member, type Profile, type SiteSettings } from "./types";
 
 type Ctx = {
   user: User | null;
   account: Account | null;
   profile: Profile | null;
+  /** members/{uid}: site hesabı + dernek üyeliği */
+  member: Member | null;
   loading: boolean;
   isAdmin: boolean;
+  /** Panel erişimi olan aktif yönetici/editör */
+  isStaff: boolean;
   settings: SiteSettings;
 };
 
@@ -20,8 +24,10 @@ const AuthContext = createContext<Ctx>({
   user: null,
   account: null,
   profile: null,
+  member: null,
   loading: true,
   isAdmin: false,
+  isStaff: false,
   settings: DEFAULT_SETTINGS,
 });
 
@@ -29,6 +35,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [member, setMember] = useState<Member | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [acctReady, setAcctReady] = useState(false);
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SETTINGS);
@@ -41,6 +48,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!u) {
           setAccount(null);
           setProfile(null);
+          setMember(null);
           setAcctReady(true);
         } else {
           setAcctReady(false);
@@ -67,9 +75,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       (s) => setProfile(s.exists() ? (s.data() as Profile) : null),
       () => setProfile(null),
     );
+    const u3 = onSnapshot(
+      doc(db, "members", user.uid),
+      (s) => setMember(s.exists() ? ({ ...(s.data() as Member), id: s.id }) : null),
+      () => setMember(null),
+    );
     return () => {
       u1();
       u2();
+      u3();
     };
   }, [user]);
 
@@ -85,9 +99,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const loading = !authReady || !acctReady;
   const isAdmin = !!account && account.active && account.role === "admin";
+  const isStaff = !!account && account.active;
 
   return (
-    <AuthContext.Provider value={{ user, account, profile, loading, isAdmin, settings }}>
+    <AuthContext.Provider value={{ user, account, profile, member, loading, isAdmin, isStaff, settings }}>
       {children}
     </AuthContext.Provider>
   );

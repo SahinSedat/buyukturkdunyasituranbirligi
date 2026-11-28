@@ -27,7 +27,7 @@ export default function HeroSlider({ s }: { s: SiteSettings }) {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      <div className="relative h-[520px] sm:h-[560px] lg:h-[600px]">
+      <div className="relative h-[480px] sm:h-[560px] lg:h-[600px]">
         {/* 1. slayt: dernek kimliği */}
         <div className={clsx("absolute inset-0 transition-opacity duration-1000", i === 0 ? "opacity-100" : "pointer-events-none opacity-0")}>
           <BrandSlide s={s} />
@@ -94,15 +94,15 @@ function BrandSlide({ s }: { s: SiteSettings }) {
           className="h-36 w-36 rounded-full shadow-[0_0_60px_rgba(215,31,38,0.35)] sm:h-44 sm:w-44 lg:h-52 lg:w-52"
         />
         {s.namePrefix && (
-          <div className="mt-5 font-display text-2xl font-bold tracking-wide text-white drop-shadow-lg sm:text-4xl lg:text-5xl">
+          <div className="mt-5 font-display text-xl font-bold tracking-wide text-white drop-shadow-lg min-[400px]:text-2xl sm:text-4xl lg:text-5xl">
             {s.namePrefix.toLocaleUpperCase("tr-TR")}
           </div>
         )}
-        <h1 className="gold-text font-display text-4xl font-extrabold drop-shadow-[0_4px_20px_rgba(0,0,0,0.6)] sm:text-6xl lg:text-7xl">
+        <h1 className="gold-text font-display text-[2rem] font-extrabold leading-tight min-[400px]:text-4xl drop-shadow-[0_4px_20px_rgba(0,0,0,0.6)] sm:text-6xl lg:text-7xl">
           {s.name.toLocaleUpperCase("tr-TR")}
         </h1>
         {s.nameSuffix && (
-          <div className="mt-2 flex items-center gap-4 font-display text-lg tracking-[0.6em] text-white sm:text-2xl">
+          <div className="mt-2 flex items-center gap-4 font-display text-base tracking-[0.5em] text-white sm:text-2xl sm:tracking-[0.6em]">
             <span className="hidden h-px w-16 bg-white/70 sm:block" />
             {s.nameSuffix.toLocaleUpperCase("tr-TR")}
             <span className="hidden h-px w-16 bg-white/70 sm:block" />
@@ -110,7 +110,7 @@ function BrandSlide({ s }: { s: SiteSettings }) {
         )}
         {s.slogan && (
           <div className="relative mt-4">
-            <p className="font-script text-3xl font-bold text-white sm:text-4xl">{s.slogan}</p>
+            <p className="font-script text-2xl font-bold text-white min-[400px]:text-3xl sm:text-4xl">{s.slogan}</p>
             <svg viewBox="0 0 300 14" className="absolute -bottom-3 left-1/2 w-3/4 -translate-x-1/2" aria-hidden>
               <path d="M5 9 C 80 2, 200 2, 295 7" stroke="#d71f26" strokeWidth="3.5" fill="none" strokeLinecap="round" />
             </svg>

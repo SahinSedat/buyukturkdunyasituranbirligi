@@ -1,6 +1,9 @@
 "use client";
 
-import { ArrowRight, CheckCircle2, Clock, FileText, PenLine, Plus } from "lucide-react";
+import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { ArrowRight, BadgeCheck, CheckCircle2, Clock, FileText, Inbox, PenLine, Plus, Wallet } from "lucide-react";
+import { useEffect, useState } from "react";
+import { db } from "@/lib/firebase";
 import Link from "next/link";
 import { useArticles, useProfiles } from "@/components/hooks";
 import { Avatar, Notice, PageHeader, Spinner, StatusBadge } from "@/components/ui";
@@ -62,6 +65,8 @@ export default function Dashboard() {
           </div>
         ))}
       </div>
+
+      {isAdmin && <AdminTodo />}
 
       {isAdmin && (
         <section>
@@ -130,6 +135,36 @@ export default function Dashboard() {
       {!isAdmin && account?.trusted && (
         <p className="text-xs text-slate-500">Güvenilir editörsünüz: makalelerinizi onay beklemeden doğrudan yayınlayabilirsiniz.</p>
       )}
+    </div>
+  );
+}
+
+function useCount(col: string, field: string, value: unknown) {
+  const [n, setN] = useState(0);
+  useEffect(() => onSnapshot(query(collection(db, col), where(field, "==", value)), (s) => setN(s.size), () => {}), [col, field, value]);
+  return n;
+}
+
+function AdminTodo() {
+  const apps = useCount("members", "status", "pending");
+  const pays = useCount("payments", "status", "pending");
+  const msgs = useCount("inbox", "read", false);
+  const items = [
+    { n: apps, label: "üyelik başvurusu", href: "/panel/uyeler", icon: BadgeCheck },
+    { n: pays, label: "dekont onay bekliyor", href: "/panel/odemeler", icon: Wallet },
+    { n: msgs, label: "okunmamış mesaj", href: "/panel/gelen-kutusu", icon: Inbox },
+  ];
+  return (
+    <div className="grid gap-3 sm:grid-cols-3">
+      {items.map((i) => (
+        <Link key={i.href} href={i.href} className={`card flex items-center gap-3 p-4 transition hover:border-brand ${i.n ? "border-amber-300 bg-amber-50/40" : ""}`}>
+          <i.icon className={`h-5 w-5 ${i.n ? "text-amber-600" : "text-slate-400"}`} />
+          <span className="text-sm text-slate-700">
+            <strong className="text-lg text-slate-900">{i.n}</strong> {i.label}
+          </span>
+          <ArrowRight className="ml-auto h-4 w-4 text-slate-400" />
+        </Link>
+      ))}
     </div>
   );
 }

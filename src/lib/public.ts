@@ -2,7 +2,8 @@
 import { collection, doc, getDoc, getDocs, limit, orderBy, query, where } from "firebase/firestore";
 import { db } from "./firebase";
 import { toDate } from "./format";
-import { DEFAULT_SETTINGS, type Article, type EventItem, type Profile, type SiteSettings } from "./types";
+import { defaultPage, PAGE_TITLES, type PageSlug } from "./pages";
+import { DEFAULT_SETTINGS, type Article, type EventItem, type Poll, type Profile, type SitePage, type SiteSettings } from "./types";
 
 const isLive = (a: Article) => {
   const d = toDate(a.publishAt);
@@ -92,3 +93,22 @@ export const getEvents =(upcomingOnly = false) =>
     const now = Date.now() - 24 * 3600 * 1000;
     return upcomingOnly ? all.filter((e) => (toDate(e.date)?.getTime() ?? 0) >= now) : all;
   }, [] as EventItem[]);
+
+/** Panelden düzenlenmiş sayfa; yoksa varsayılan metin */
+export async function getPage(slug: PageSlug, s: SiteSettings): Promise<SitePage> {
+  const saved = await safe(async () => {
+    const d = await getDoc(doc(db, "pages", slug));
+    return d.exists() ? (d.data() as SitePage) : null;
+  }, null as SitePage | null);
+  return saved?.content ? saved : { title: saved?.title || PAGE_TITLES[slug], content: defaultPage(slug, s) };
+}
+
+export const getActivePolls = () =>
+  safe(async () => {
+    const snap = await getDocs(query(collection(db, "polls"), where("active", "==", true)));
+    // İstemci bileşenine düz nesne gönderilmeli (Timestamp gönderilemez)
+    return snap.docs.map((d) => {
+      const p = d.data() as Poll;
+      return { id: d.id, question: p.question, options: p.options, active: p.active, showResults: p.showResults } as Poll;
+    });
+  }, [] as Poll[]);

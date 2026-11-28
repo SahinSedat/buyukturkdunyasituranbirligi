@@ -33,11 +33,13 @@ export function seed() {
   });
 
   return {
-    version: 3,
+    version: 4,
     auth: {
       "demo-admin": { uid: "demo-admin", email: "admin@turankengesi.org", password: "demo1234" },
       "demo-ahmet": { uid: "demo-ahmet", email: "ahmet@turankengesi.org", password: "demo1234" },
       "demo-ayse": { uid: "demo-ayse", email: "ayse@turankengesi.org", password: "demo1234" },
+      "demo-uye": { uid: "demo-uye", email: "uye@turankengesi.org", password: "demo1234" },
+      "demo-basvuru": { uid: "demo-basvuru", email: "basvuru@turankengesi.org", password: "demo1234" },
     } as Record<string, { uid: string; email: string; password: string }>,
     cols: {
       settings: {
@@ -56,8 +58,50 @@ export function seed() {
           address: "Kızılay, Çankaya\nAnkara",
           social: { instagram: "https://instagram.com/", x: "https://x.com/" },
           categories: ["Türk Dünyası", "Kültür", "Tarih", "Dil ve Edebiyat", "Duyurular"],
+          officialName: "Türk İslam Dünyası Turan Keneşi Sosyal Yardımlaşma ve Dayanışma Derneği",
+          presidentName: "Adnan Şimşek",
+          entryFee: "100 ₺",
+          annualFee: "600 ₺",
+          duesText: "Yıllık aidatınızı aşağıdaki hesaba, açıklama kısmına adınızı ve üye numaranızı yazarak yatırabilir, dekontu bu sayfadan yükleyebilirsiniz.",
+          donationText: "Derneğimizin kültür, eğitim ve sosyal yardımlaşma faaliyetlerine bağışlarınızla destek olabilirsiniz. Bağışınızı yaptıktan sonra dekontu yükleyerek bize iletebilirsiniz.",
+          bankAccounts: [
+            { bank: "Örnek Bankası (DEMO)", holder: "Turan Keneşi Derneği", iban: "TR000000000000000000000001", purpose: "genel" },
+            { bank: "Örnek Katılım Bankası (DEMO)", holder: "Turan Keneşi Derneği", iban: "TR000000000000000000000002", purpose: "bagis" },
+          ],
+          membershipFormURL: "",
+          statuteURL: "",
         },
       },
+      members: {
+        "demo-uye": {
+          uid: "demo-uye", email: "uye@turankengesi.org", name: "Kerem Aslan", phone: "0555 000 00 00",
+          status: "approved", source: "online", memberNo: 1, decisionNo: "2026/14", decisionDate: "15.11.2026",
+          form: { tc: "10000000146", parents: "Ali - Fatma", birthPlaceDate: "Konya, 12.03.1988", job: "Öğretmen", education: "Lisans", blood: "A Rh+", homeAddress: "Selçuklu, Konya", workAddress: "" },
+          appliedAt: ts("2026-11-10T10:00:00"), approvedAt: ts("2026-11-15T10:00:00"), createdAt: ts("2026-11-10T09:00:00"), verifyId: "608604e2446cb9a613bac468997e15f130b37ef196d4510c7bda98a8fb31c9c7",
+        },
+        "demo-basvuru": {
+          uid: "demo-basvuru", email: "basvuru@turankengesi.org", name: "Zeynep Arslan", phone: "0532 000 00 00",
+          status: "pending", source: "online",
+          form: { tc: "10000000078", parents: "Hasan - Elif", birthPlaceDate: "Ankara, 05.06.1995", job: "Mühendis", education: "Yüksek lisans", blood: "", homeAddress: "Çankaya, Ankara", workAddress: "Ankara" },
+          appliedAt: ts("2026-11-27T21:10:00"), createdAt: ts("2026-11-27T20:50:00"),
+        },
+        offline1: {
+          uid: null, email: "", name: "Mustafa Kaya", phone: "0505 000 00 00", status: "approved", source: "admin", memberNo: 2,
+          decisionNo: "2021/3", decisionDate: "10.03.2021", form: { tc: "", parents: "", birthPlaceDate: "", job: "Esnaf", education: "Lise", blood: "", homeAddress: "Konya", workAddress: "" },
+          createdAt: ts("2026-11-20T10:00:00"), approvedAt: ts("2026-11-20T10:00:00"),
+        },
+      },
+      memberVerify: {
+        "608604e2446cb9a613bac468997e15f130b37ef196d4510c7bda98a8fb31c9c7": { memberNo: 1, name: "K**** A****", status: "approved", since: "15.11.2026" },
+      },
+      payments: {
+        p1: { kind: "dues", uid: "demo-uye", name: "Kerem Aslan", email: "uye@turankengesi.org", phone: "0555 000 00 00", amount: 600, period: "2026", note: "", filePath: "demo/dekont.pdf", fileName: "dekont.pdf", status: "pending", createdAt: ts("2026-11-26T14:00:00") },
+        p2: { kind: "donation", uid: null, name: "Hayırsever bir vatandaş", email: "", phone: "", amount: 1500, period: "", note: "Öğrenci bursu için", filePath: "demo/bagis.pdf", fileName: "bagis.pdf", status: "approved", createdAt: ts("2026-11-22T11:00:00") },
+      },
+      polls: {
+        poll1: { question: "Bir sonraki büyük etkinliğimiz hangi konuda olsun?", options: ["Türk dünyası müzik gecesi", "Orta Asya tarihi konferansı", "Geleneksel el sanatları atölyesi", "Gençlik buluşması"], active: true, showResults: true, createdAt: ts("2026-11-25T10:00:00") },
+      },
+      pages: {},
       users: {
         "demo-admin": { role: "admin", active: true, trusted: true, email: "admin@turankengesi.org", createdAt: ts("2026-09-01") },
         "demo-ahmet": { role: "editor", active: true, trusted: false, email: "ahmet@turankengesi.org", createdAt: ts("2026-09-10") },

@@ -43,7 +43,7 @@ function Inbox() {
   return (
     <div>
       <PageHeader title="Gelen Kutusu" desc={`Üyelik başvuruları ve iletişim mesajları · ${unread} okunmamış`} />
-      <div className="mb-4 flex w-fit gap-1 rounded-xl bg-slate-100 p-1">
+      <div className="mb-4 flex max-w-full gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 sm:w-fit">
         {(
           [
             ["all", "Tümü"],
@@ -54,7 +54,7 @@ function Inbox() {
           <button
             key={k}
             onClick={() => setTab(k)}
-            className={clsx("rounded-lg px-3 py-1.5 text-sm", tab === k ? "bg-white font-medium shadow-sm" : "text-slate-600")}
+            className={clsx("whitespace-nowrap rounded-lg px-3 py-1.5 text-sm", tab === k ? "bg-white font-medium shadow-sm" : "text-slate-600")}
           >
             {l}
           </button>

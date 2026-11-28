@@ -13,11 +13,13 @@ function load(): DB {
   if (fs.existsSync(FILE)) {
     db = JSON.parse(fs.readFileSync(FILE, "utf8"));
     // Eski demo verisini yeni tasarıma taşı (kullanıcının eklediği makaleler korunur)
-    if ((db as { version?: number }).version !== 3) {
+    if ((db as { version?: number }).version !== 4) {
       const fresh = seed();
-      db!.version = 3;
-      db!.cols.settings = fresh.cols.settings;
-      db!.cols.events = fresh.cols.events;
+      db!.version = 4;
+      db!.cols.settings = { site: { ...fresh.cols.settings.site, ...(db!.cols.settings?.site || {}) } };
+      db!.cols.events = { ...fresh.cols.events, ...(db!.cols.events || {}) };
+      for (const c of ["members", "memberVerify", "payments", "polls", "pages"]) db!.cols[c] = { ...fresh.cols[c], ...(db!.cols[c] || {}) };
+      db!.auth = { ...fresh.auth, ...db!.auth };
       db!.cols.inbox = { ...fresh.cols.inbox, ...(db!.cols.inbox || {}) };
       if (db!.cols.articles?.a1) db!.cols.articles.a1 = { ...db!.cols.articles.a1, ...fresh.cols.articles.a1 };
       save();

@@ -1,10 +1,11 @@
 "use client";
 
 import clsx from "clsx";
-import { ChevronDown, House, Menu, Search, User, UserPlus, X } from "lucide-react";
+import { ChevronDown, House, LayoutDashboard, Menu, Search, User, UserPlus, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useAuth } from "@/lib/auth";
 import type { SiteSettings } from "@/lib/types";
 
 type NavItem = { label: string; href: string; children?: { label: string; href: string }[] };
@@ -12,6 +13,7 @@ type NavItem = { label: string; href: string; children?: { label: string; href: 
 export default function SiteHeader({ s }: { s: SiteSettings }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { user, isStaff, loading } = useAuth();
   const [open, setOpen] = useState(false);
   const [searching, setSearching] = useState(false);
   const [q, setQ] = useState("");
@@ -28,8 +30,10 @@ export default function SiteHeader({ s }: { s: SiteSettings }) {
       href: "/dernegimiz",
       children: [
         { label: "Hakkımızda", href: "/dernegimiz" },
+        { label: "Faaliyetlerimiz", href: "/faaliyetler" },
         { label: "Yazarlarımız", href: "/dernegimiz#ekibimiz" },
-        { label: "Üyelik", href: "/uyelik" },
+        { label: "Galeri", href: "/galeri" },
+        { label: "Anketler", href: "/anket" },
       ],
     },
     {
@@ -39,9 +43,21 @@ export default function SiteHeader({ s }: { s: SiteSettings }) {
     },
     { label: "Makaleler", href: "/makaleler" },
     { label: "Etkinlikler", href: "/etkinlikler" },
-    { label: "Galeri", href: "/galeri" },
+    {
+      label: "Üyelik",
+      href: "/uyelik",
+      children: [
+        { label: "Üyelik Başvurusu", href: "/uyelik" },
+        { label: "Üyelik Sorgulama", href: "/uyelik-sorgula" },
+        { label: "Aidat ve Bağış", href: "/bagis" },
+      ],
+    },
     { label: "İletişim", href: "/iletisim" },
   ];
+
+  const account = !loading && user;
+  const accountHref = isStaff ? "/panel" : "/hesabim";
+  const accountLabel = isStaff ? "Panel" : "Hesabım";
 
   const isActive = (href: string) => {
     const path = href.split("?")[0];
@@ -74,7 +90,7 @@ export default function SiteHeader({ s }: { s: SiteSettings }) {
               <Link
                 href={n.href}
                 className={clsx(
-                  "relative flex items-center gap-1.5 px-3 py-3 text-[15px] font-medium transition",
+                  "relative flex items-center gap-1.5 whitespace-nowrap px-2.5 py-3 text-[15px] font-medium transition",
                   isActive(n.href) ? "text-white" : "text-slate-300 hover:text-white",
                 )}
               >
@@ -100,12 +116,20 @@ export default function SiteHeader({ s }: { s: SiteSettings }) {
           <button className="rounded-lg p-2.5 text-slate-200 hover:bg-white/5" aria-label="Ara" onClick={() => setSearching((v) => !v)}>
             <Search className="h-5 w-5" />
           </button>
-          <Link href="/giris" className="btn-ghost-light hidden md:inline-flex">
-            <User className="h-4 w-4" /> Üye Girişi
-          </Link>
-          <Link href="/uyelik" className="btn-red hidden sm:inline-flex">
-            <UserPlus className="h-4 w-4" /> Üye Ol
-          </Link>
+          {account ? (
+            <Link href={accountHref} className="btn-red hidden sm:inline-flex">
+              {isStaff ? <LayoutDashboard className="h-4 w-4" /> : <User className="h-4 w-4" />} {accountLabel}
+            </Link>
+          ) : (
+            <>
+              <Link href="/giris" className="btn-ghost-light hidden md:inline-flex" title="Üye Girişi">
+                <User className="h-4 w-4" /> <span className="2xl:inline xl:hidden">Üye Girişi</span>
+              </Link>
+              <Link href="/kayit" className="btn-red hidden sm:inline-flex">
+                <UserPlus className="h-4 w-4" /> Üye Ol
+              </Link>
+            </>
+          )}
           <button className="rounded-lg p-2.5 text-white hover:bg-white/5 xl:hidden" aria-label="Menü" onClick={() => setOpen(true)}>
             <Menu className="h-6 w-6" />
           </button>
@@ -145,12 +169,20 @@ export default function SiteHeader({ s }: { s: SiteSettings }) {
               </div>
             ))}
             <div className="mt-5 grid gap-2">
-              <Link href="/giris" className="btn-ghost-light">
-                <User className="h-4 w-4" /> Üye Girişi
-              </Link>
-              <Link href="/uyelik" className="btn-red">
-                <UserPlus className="h-4 w-4" /> Üye Ol
-              </Link>
+              {account ? (
+                <Link href={accountHref} className="btn-red">
+                  <User className="h-4 w-4" /> {accountLabel}
+                </Link>
+              ) : (
+                <>
+                  <Link href="/giris" className="btn-ghost-light">
+                    <User className="h-4 w-4" /> Üye Girişi
+                  </Link>
+                  <Link href="/kayit" className="btn-red">
+                    <UserPlus className="h-4 w-4" /> Üye Ol
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         </div>

@@ -7,7 +7,10 @@ import ImageField from "@/components/ImageField";
 import { Notice, PageHeader } from "@/components/ui";
 import { authErrorTR, useAuth } from "@/lib/auth";
 import { db } from "@/lib/firebase";
-import { SOCIAL_FIELDS, type HeroSlide, type SiteSettings } from "@/lib/types";
+import { Loader2, Trash2, Upload } from "lucide-react";
+import { useRef } from "react";
+import { SOCIAL_FIELDS, type BankAccount, type HeroSlide, type SiteSettings } from "@/lib/types";
+import { uploadSiteFile } from "@/lib/upload";
 
 export default function SettingsPage() {
   return (
@@ -124,6 +127,78 @@ function Settings() {
       </div>
 
       <div className="card space-y-4 p-6">
+        <div>
+          <h3 className="font-semibold text-slate-900">Üyelik ve ödeme</h3>
+          <p className="hint">Üyelik formu, aidat ve bağış sayfalarında görünür.</p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <label className="label">Resmi dernek adı (formlarda ve yasal metinlerde)</label>
+            <input className="input" value={s.officialName} onChange={(e) => set("officialName", e.target.value)} />
+          </div>
+          <div>
+            <label className="label">Dernek başkanı</label>
+            <input className="input" value={s.presidentName} onChange={(e) => set("presidentName", e.target.value)} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="label">Giriş aidatı</label>
+              <input className="input" placeholder="Örn. 100 ₺" value={s.entryFee} onChange={(e) => set("entryFee", e.target.value)} />
+            </div>
+            <div>
+              <label className="label">Yıllık aidat</label>
+              <input className="input" placeholder="Örn. 600 ₺" value={s.annualFee} onChange={(e) => set("annualFee", e.target.value)} />
+            </div>
+          </div>
+          <div>
+            <label className="label">Aidat açıklaması</label>
+            <textarea className="input min-h-[90px]" value={s.duesText} onChange={(e) => set("duesText", e.target.value)} />
+          </div>
+          <div>
+            <label className="label">Bağış açıklaması</label>
+            <textarea className="input min-h-[90px]" value={s.donationText} onChange={(e) => set("donationText", e.target.value)} />
+          </div>
+        </div>
+
+        <div className="border-t border-slate-100 pt-4">
+          <label className="label">Banka hesapları (IBAN)</label>
+          <div className="space-y-3">
+            {(s.bankAccounts || []).map((a, k) => {
+              const upd = (patch: Partial<BankAccount>) => set("bankAccounts", s.bankAccounts.map((x, j) => (j === k ? { ...x, ...patch } : x)));
+              return (
+                <div key={k} className="grid gap-2 rounded-xl border border-slate-200 p-3 sm:grid-cols-[1fr_1fr_auto]">
+                  <input className="input" placeholder="Banka adı" value={a.bank} onChange={(e) => upd({ bank: e.target.value })} />
+                  <input className="input" placeholder="Hesap sahibi" value={a.holder} onChange={(e) => upd({ holder: e.target.value })} />
+                  <select className="input" value={a.purpose} onChange={(e) => upd({ purpose: e.target.value as BankAccount["purpose"] })}>
+                    <option value="genel">Aidat + Bağış</option>
+                    <option value="aidat">Sadece aidat</option>
+                    <option value="bagis">Sadece bağış</option>
+                  </select>
+                  <input className="input font-mono sm:col-span-2" placeholder="TR00 0000 0000 0000 0000 0000 00" value={a.iban} onChange={(e) => upd({ iban: e.target.value.toUpperCase() })} />
+                  <button className="btn-danger" onClick={() => set("bankAccounts", s.bankAccounts.filter((_, j) => j !== k))}>
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              );
+            })}
+            <button className="btn-outline" onClick={() => set("bankAccounts", [...(s.bankAccounts || []), { bank: "", holder: s.officialName, iban: "", purpose: "genel" }])}>
+              + Hesap ekle
+            </button>
+          </div>
+        </div>
+
+        <div className="grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-2">
+          <SiteFileField label="Dernek tüzüğü (PDF)" value={s.statuteURL} onChange={(v) => set("statuteURL", v)} />
+          <SiteFileField
+            label="Resmi üyelik formu (isteğe bağlı PDF)"
+            hint="Boşsa site, bilgileri dolu yazdırılabilir formu kendisi oluşturur."
+            value={s.membershipFormURL}
+            onChange={(v) => set("membershipFormURL", v)}
+          />
+        </div>
+      </div>
+
+      <div className="card space-y-4 p-6">
         <h3 className="font-semibold text-slate-900">İletişim</h3>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
@@ -160,6 +235,55 @@ function Settings() {
           {busy ? "Kaydediliyor..." : "Ayarları kaydet"}
         </button>
       </div>
+    </div>
+  );
+}
+
+function SiteFileField({ label, hint, value, onChange }: { label: string; hint?: string; value: string; onChange: (v: string) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  return (
+    <div>
+      <label className="label">{label}</label>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className="btn-outline" disabled={busy} onClick={() => input.current?.click()}>
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} {value ? "Değiştir" : "Yükle"}
+        </button>
+        {value && (
+          <>
+            <a href={value} target="_blank" className="text-sm text-brand underline">
+              Görüntüle
+            </a>
+            <button type="button" className="text-sm text-red-600" onClick={() => onChange("")}>
+              Kaldır
+            </button>
+          </>
+        )}
+      </div>
+      {hint && <p className="hint">{hint}</p>}
+      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+      <input
+        ref={input}
+        type="file"
+        accept="application/pdf,image/*"
+        hidden
+        onChange={async (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          setBusy(true);
+          setError("");
+          try {
+            onChange(await uploadSiteFile(f));
+          } catch (err) {
+            setError(err instanceof Error ? err.message : "Yüklenemedi");
+          } finally {
+            setBusy(false);
+            e.target.value = "";
+          }
+        }}
+      />
+      <p className="hint">Yükledikten sonra sayfanın altındaki “Ayarları kaydet” butonuna basın.</p>
     </div>
   );
 }
