@@ -291,8 +291,8 @@ export default function ArticleForm({ articleId }: { articleId?: string }) {
                   Düzeltme iste
                 </button>
               )}
-              {isAdmin && status === "published" && (
-                <button className="btn-outline" disabled={busy} onClick={() => save("draft")}>
+              {status === "published" && (
+                <button className="btn-outline" disabled={busy} onClick={() => confirm("Makale yayından kaldırılıp taslağa alınsın mı?") && save("draft")}>
                   Yayından kaldır
                 </button>
               )}
@@ -301,7 +301,7 @@ export default function ArticleForm({ articleId }: { articleId?: string }) {
                   <ExternalLink className="h-4 w-4" /> Sitede görüntüle
                 </a>
               )}
-              {articleId && (isAdmin || status !== "published") && (
+              {articleId && (
                 <button className="btn-ghost text-red-600 hover:bg-red-50" disabled={busy} onClick={remove}>
                   Makaleyi sil
                 </button>

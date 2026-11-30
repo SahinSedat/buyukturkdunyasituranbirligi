@@ -130,11 +130,22 @@ export interface SiteSettings {
   duesText: string;
   donationText: string;
   bankAccounts: BankAccount[];
+  /** Sitede arka plan müziği çalsın mı? */
+  musicEnabled: boolean;
+  /** Arka plan müzik listesi (panelden yüklenir) */
+  music: MusicTrack[];
   /** Aidat ve bağış toplama açık mı? Kapalıyken sitede aidat/bağış/IBAN hiçbir yerde görünmez. */
   paymentsEnabled: boolean;
   /** Admin'in yüklediği boş üyelik formu (PDF) — boşsa site kendi yazdırılabilir formunu kullanır */
   membershipFormURL: string;
   statuteURL: string;
+}
+
+export interface MusicTrack {
+  title: string;
+  url: string;
+  /** Storage yolu (silmek için) */
+  path?: string;
 }
 
 export interface BankAccount {
@@ -247,6 +258,8 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   donationText: "Derneğimizin kültür, eğitim ve sosyal yardımlaşma faaliyetlerine bağışlarınızla destek olabilirsiniz. Bağışınızı yaptıktan sonra dekontu yükleyerek bize iletebilirsiniz.",
   bankAccounts: [],
   paymentsEnabled: false,
+  musicEnabled: true,
+  music: [],
   membershipFormURL: "",
   statuteURL: "",
   namePrefix: "Büyük Türk Dünyası",

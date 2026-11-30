@@ -132,12 +132,12 @@ export default function ArticlesPage() {
                     <span className="hidden md:inline">Yayınla</span>
                   </button>
                 )}
-                {isAdmin && a.status === "published" && (
+                {a.status === "published" && (
                   <>
                     <a title="Sitede gör" href={`/makale/${a.slug}`} target="_blank" className="btn-ghost">
                       <Eye className="h-4 w-4" />
                     </a>
-                    <button title="Yayından kaldır" className="btn-ghost" onClick={() => setStatus(a, "draft")}>
+                    <button title="Yayından kaldır" className="btn-ghost" onClick={() => confirm("Makale yayından kaldırılsın mı?") && setStatus(a, "draft")}>
                       <EyeOff className="h-4 w-4" />
                     </button>
                   </>
@@ -145,7 +145,7 @@ export default function ArticlesPage() {
                 <Link title="Düzenle" href={`/panel/makaleler/${a.id}`} className="btn-ghost">
                   <Pencil className="h-4 w-4" />
                 </Link>
-                {(isAdmin || a.status !== "published") && (
+                {(
                   <button title="Sil" className="btn-ghost text-red-600 hover:bg-red-50" onClick={() => remove(a)}>
                     <Trash2 className="h-4 w-4" />
                   </button>

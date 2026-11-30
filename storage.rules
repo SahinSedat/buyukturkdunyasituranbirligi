@@ -29,6 +29,15 @@ service firebase.storage {
     }
 
     // Logo, slaytlar, boş üyelik formu, tüzük: herkese açık
+    // Arka plan müzikleri: herkes dinler, sadece admin yükler (en fazla 30 MB ses dosyası)
+    match /music/{file} {
+      allow read: if true;
+      allow create, update: if admin()
+        && request.resource.contentType.matches('audio/.*')
+        && request.resource.size < 30 * 1024 * 1024;
+      allow delete: if admin();
+    }
+
     match /site/{file} {
       allow read: if true;
       allow create, update: if admin() && document();

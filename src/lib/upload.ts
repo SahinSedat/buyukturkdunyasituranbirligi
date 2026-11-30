@@ -69,3 +69,19 @@ export async function uploadSiteFile(file: File): Promise<string> {
   await uploadBytes(r, file, { contentType: file.type });
   return getDownloadURL(r);
 }
+
+/** Admin: arka plan müziği yükler (mp3, m4a vb. — en fazla 30 MB). */
+export async function uploadMusic(file: File): Promise<{ url: string; path: string }> {
+  const type = file.type || (file.name.toLowerCase().endsWith(".mp3") ? "audio/mpeg" : "");
+  if (!type.startsWith("audio/")) throw new Error("Sadece ses dosyası (MP3 vb.) yükleyebilirsiniz.");
+  if (file.size > 30 * 1024 * 1024) throw new Error("Dosya 30 MB'tan küçük olmalı.");
+  const safe = file.name
+    .toLocaleLowerCase("tr-TR")
+    .replace(/[çğıöşü]/g, (c) => ({ ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u" })[c] || c)
+    .replace(/[^a-z0-9.]+/g, "-")
+    .slice(-60);
+  const path = `music/${Date.now()}-${safe}`;
+  const r = ref(storage, path);
+  await uploadBytes(r, file, { contentType: type });
+  return { url: await getDownloadURL(r), path };
+}

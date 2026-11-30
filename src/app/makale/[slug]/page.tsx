@@ -6,7 +6,9 @@ import { ArticleCard, Ornament, PublicShell, SocialLinks } from "@/components/Si
 import { Avatar } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { getArticleBySlug, getArticlesByAuthor, getProfile, getSettings } from "@/lib/public";
-import { cleanHtml } from "@/lib/sanitize";
+import { cleanHtml, plainText } from "@/lib/sanitize";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { toDate } from "@/lib/format";
 import { articleImage, youtubeEmbed, youtubeId } from "@/lib/youtube";
 
 export const dynamic = "force-dynamic";
@@ -18,11 +20,31 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const a = await getArticleBySlug(decodeURIComponent(slug));
   if (!a) return { title: "Makale bulunamadı" };
   const title = a.seoTitle || a.title;
-  const description = a.seoDescription || a.summary;
+  const description = a.seoDescription || a.summary || plainText(a.content).slice(0, 160);
+  const img = articleImage(a) && !articleImage(a).startsWith("data:") ? articleImage(a) : "/logo.jpg";
+  const author = await getProfile(a.authorId);
+  const url = `/makale/${encodeURIComponent(a.slug)}`;
+  const vid = youtubeId(a.videoURL);
   return {
     title,
     description,
-    openGraph: { title, description, type: "article", images: articleImage(a) && !articleImage(a).startsWith("data:") ? [articleImage(a)] : [] },
+    keywords: [...(a.tags || []), a.category].filter(Boolean),
+    authors: author?.name ? [{ name: author.name, url: `/yazar/${a.authorId}` }] : undefined,
+    alternates: { canonical: url },
+    openGraph: {
+      title,
+      description,
+      type: "article",
+      url,
+      images: [img],
+      publishedTime: toDate(a.publishAt)?.toISOString(),
+      modifiedTime: toDate(a.updatedAt)?.toISOString(),
+      authors: author?.name ? [author.name] : undefined,
+      section: a.category || undefined,
+      tags: a.tags,
+      ...(vid ? { videos: [{ url: `https://www.youtube.com/watch?v=${vid}` }] } : {}),
+    },
+    twitter: { card: "summary_large_image", title, description, images: [img] },
   };
 }
 
@@ -34,9 +56,52 @@ export default async function ArticlePage({ params }: Props) {
   const others = more.filter((x) => x.id !== a.id).slice(0, 3);
   const vid = youtubeId(a.videoURL);
   const bg = articleImage(a);
+  const abs = (u: string) => (u.startsWith("http") ? u : `${SITE_URL}${u}`);
+  const pageUrl = `${SITE_URL}/makale/${encodeURIComponent(a.slug)}`;
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Article",
+        headline: (a.seoTitle || a.title).slice(0, 110),
+        description: a.seoDescription || a.summary,
+        image: [abs(bg || "/logo.jpg")],
+        datePublished: toDate(a.publishAt)?.toISOString(),
+        dateModified: (toDate(a.updatedAt) || toDate(a.publishAt))?.toISOString(),
+        author: author ? { "@type": "Person", name: author.name, jobTitle: author.title || undefined, url: `${SITE_URL}/yazar/${a.authorId}` } : undefined,
+        publisher: { "@type": "Organization", name: SITE_NAME, logo: { "@type": "ImageObject", url: `${SITE_URL}/logo.jpg` } },
+        mainEntityOfPage: { "@type": "WebPage", "@id": pageUrl },
+        articleSection: a.category || undefined,
+        keywords: a.tags?.join(", ") || undefined,
+        inLanguage: "tr-TR",
+        ...(vid
+          ? {
+              video: {
+                "@type": "VideoObject",
+                name: a.title,
+                description: a.videoCaption || a.summary || a.title,
+                thumbnailUrl: [`https://i.ytimg.com/vi/${vid}/hqdefault.jpg`],
+                uploadDate: toDate(a.publishAt)?.toISOString(),
+                embedUrl: `https://www.youtube.com/embed/${vid}`,
+                contentUrl: `https://www.youtube.com/watch?v=${vid}`,
+              },
+            }
+          : {}),
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Ana Sayfa", item: SITE_URL },
+          { "@type": "ListItem", position: 2, name: "Makaleler", item: `${SITE_URL}/makaleler` },
+          { "@type": "ListItem", position: 3, name: a.title, item: pageUrl },
+        ],
+      },
+    ],
+  };
 
   return (
     <PublicShell s={s}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <header className="relative overflow-hidden border-b border-white/10">
         {bg && (
           <>

@@ -95,7 +95,7 @@ service cloud.firestore {
         && request.resource.data.authorId == request.auth.uid
         && okStatus()
       );
-      allow delete: if admin() || (staff() && own() && resource.data.status != 'published');
+      allow delete: if admin() || (staff() && own());
     }
 
     // Etkinlikler

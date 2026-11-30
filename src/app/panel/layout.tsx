@@ -3,7 +3,7 @@
 import clsx from "clsx";
 import { signOut } from "firebase/auth";
 import {
-  BadgeCheck, CalendarDays, ExternalLink, FileText, Images, Inbox, Vote, Wallet, LayoutDashboard, LogOut, Menu, Newspaper, Settings, UserRound, Users, X,
+  BadgeCheck, CalendarDays, Music, ExternalLink, FileText, Images, Inbox, Vote, Wallet, LayoutDashboard, LogOut, Menu, Newspaper, Settings, UserRound, Users, X,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -20,6 +20,7 @@ const NAV = [
   { href: "/panel/uyeler", label: "Dernek Üyeleri", icon: BadgeCheck, admin: true },
   { href: "/panel/odemeler", label: "Aidat ve Bağışlar", icon: Wallet, admin: true },
   { href: "/panel/anketler", label: "Anketler", icon: Vote, admin: true },
+  { href: "/panel/muzik", label: "Site Müziği", icon: Music, admin: true },
   { href: "/panel/gelen-kutusu", label: "Gelen Kutusu", icon: Inbox, admin: true },
   { href: "/panel/ekip", label: "Yayın Ekibi", icon: Users, admin: true },
   { href: "/panel/sayfalar", label: "Sayfalar", icon: FileText, admin: true },
