@@ -154,6 +154,28 @@ export interface BoardMember {
   photoURL: string;
 }
 
+/** siteUsers/{uid} — Google ile üye olan site üyesi */
+export interface SiteUser {
+  id: string;
+  uid: string;
+  email: string;
+  name: string;
+  photoURL: string;
+  /** Admin engellerse yorum yapamaz */
+  banned?: boolean;
+  createdAt?: Timestamp;
+}
+
+/** articles/{id}/comments/{cid} */
+export interface Comment {
+  id: string;
+  uid: string;
+  name: string;
+  photoURL: string;
+  text: string;
+  createdAt?: Timestamp;
+}
+
 export interface MusicTrack {
   title: string;
   url: string;

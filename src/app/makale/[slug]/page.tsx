@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArticleCard, Ornament, PublicShell, SocialLinks } from "@/components/SiteChrome";
+import ArticleEngagement from "@/components/ArticleEngagement";
 import { Avatar } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { getArticleBySlug, getArticlesByAuthor, getProfile, getSettings } from "@/lib/public";
@@ -172,6 +173,8 @@ export default async function ArticlePage({ params }: Props) {
             ))}
           </div>
         )}
+
+        <ArticleEngagement articleId={a.id} slug={a.slug} />
 
         <Ornament className="mx-auto mt-12" />
 

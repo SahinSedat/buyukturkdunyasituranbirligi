@@ -1,8 +1,9 @@
 "use client";
 
+import clsx from "clsx";
 import { getRedirectResult, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { deleteDoc, doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
-import { Clock, Loader2, ShieldAlert } from "lucide-react";
+import { BadgeCheck, Check, Clock, Landmark, Loader2, MessageSquare, PenLine, ShieldAlert, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -13,9 +14,13 @@ import { authErrorTR, signInWithGoogle, useAuth } from "@/lib/auth";
 import { auth } from "@/lib/client";
 import { db } from "@/lib/firebase";
 
+type Mode = "site" | "editor";
+const MODE_KEY = "tk-join-mode";
+
 export default function LoginPage() {
   const router = useRouter();
-  const { user, loading, isStaff, account } = useAuth();
+  const { user, loading, isStaff } = useAuth();
+  const [mode, setMode] = useState<Mode>("site");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -24,22 +29,31 @@ export default function LoginPage() {
   const [next, setNext] = useState<string | null>(null);
 
   useEffect(() => {
-    const n = new URLSearchParams(window.location.search).get("next");
+    const q = new URLSearchParams(window.location.search);
+    const n = q.get("next");
     setNext(n && n.startsWith("/") && !n.startsWith("//") ? n : null);
+    const t = q.get("tip") || sessionStorage.getItem(MODE_KEY);
+    if (t === "editor" || t === "site") setMode(t);
     // Yönlendirmeli Google girişinden dönüldüyse hatayı göster
     getRedirectResult(auth).catch((e) => setError(authErrorTR(e)));
   }, []);
 
-  // Ekip üyeleri panele; ?next ile gelenler (ör. dernek üyelik başvurusu) oraya
+  // Ekip üyeleri panele; ?next ile gelenler (ör. yorum yapmak isteyen) geldikleri sayfaya
   useEffect(() => {
     if (loading || !user) return;
     if (isStaff) router.replace("/panel");
-    else if (next) router.replace(next);
-  }, [loading, user, isStaff, next, router]);
+    else if (next && mode !== "editor") router.replace(next);
+  }, [loading, user, isStaff, next, mode, router]);
+
+  function choose(m: Mode) {
+    setMode(m);
+    sessionStorage.setItem(MODE_KEY, m);
+  }
 
   async function google() {
     setBusy(true);
     setError("");
+    sessionStorage.setItem(MODE_KEY, mode);
     try {
       await signInWithGoogle();
     } catch (e) {
@@ -53,6 +67,7 @@ export default function LoginPage() {
     e.preventDefault();
     setBusy(true);
     setError("");
+    sessionStorage.setItem(MODE_KEY, mode);
     try {
       await signInWithEmailAndPassword(auth, email.trim(), password);
     } catch (err) {
@@ -74,18 +89,18 @@ export default function LoginPage() {
     }
   }
 
-  // Giriş yaptı ama panel yetkisi yok: admin onayı bekleniyor
-  if (!loading && user && !isStaff && !next) {
+  // Giriş yapmış, panel yetkisi olmayan kişi: üyelik merkezi
+  if (!loading && user && !isStaff && (!next || mode === "editor")) {
     return (
-      <AuthCard title="Editör Girişi">
-        <PendingApproval email={user.email || ""} passive={!!account && !account.active} />
+      <AuthCard title="Üyeliğim">
+        <AccountHub mode={mode} onMode={choose} />
       </AuthCard>
     );
   }
 
   if (loading || user) {
     return (
-      <AuthCard title="Editör Girişi">
+      <AuthCard title="Üye Ol / Giriş">
         <div className="flex items-center justify-center gap-2 py-6 text-sm text-slate-500">
           <Loader2 className="h-5 w-5 animate-spin" /> Hesabınız hazırlanıyor...
         </div>
@@ -93,12 +108,43 @@ export default function LoginPage() {
     );
   }
 
+  const options = [
+    { k: "site" as const, icon: UserRound, t: "Site üyeliği", d: "Google ile hemen üye olun, makalelere yorum yapın." },
+    { k: "editor" as const, icon: PenLine, t: "Editör / yazar başvurusu", d: "Makale yazmak için başvurun. Yönetici onayı gerekir." },
+  ];
+
   return (
-    <AuthCard
-      title={next ? "Giriş yapın" : "Editör Girişi"}
-      desc={next ? "Devam etmek için Google hesabınızla giriş yapın." : "Yöneticiler ve editörler Google (Gmail) hesaplarıyla giriş yapar veya kayıt olur."}
-    >
+    <AuthCard title="Üye Ol / Giriş" desc="Google hesabınızla saniyeler içinde üye olun veya giriş yapın.">
       <div className="space-y-4">
+        <div className="grid gap-2 sm:grid-cols-2">
+          {options.map((o) => (
+            <button
+              key={o.k}
+              type="button"
+              onClick={() => choose(o.k)}
+              className={clsx(
+                "relative rounded-xl border p-3 text-left transition",
+                mode === o.k ? "border-brand bg-brand-soft ring-1 ring-brand" : "border-slate-200 hover:border-slate-300",
+              )}
+            >
+              {mode === o.k && <Check className="absolute right-2.5 top-2.5 h-4 w-4 text-brand" />}
+              <o.icon className={clsx("h-5 w-5", mode === o.k ? "text-brand" : "text-slate-400")} />
+              <div className="mt-1.5 text-sm font-semibold text-slate-900">{o.t}</div>
+              <div className="mt-0.5 text-xs leading-snug text-slate-500">{o.d}</div>
+            </button>
+          ))}
+        </div>
+        <Link
+          href="/uyelik"
+          className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 text-sm transition hover:border-slate-300 hover:bg-slate-50"
+        >
+          <Landmark className="h-5 w-5 shrink-0 text-slate-400" />
+          <span>
+            <span className="font-semibold text-slate-900">Dernek üyelik başvurusu</span>
+            <span className="block text-xs text-slate-500">Derneğe resmi (asil) üye olmak için form doldurun →</span>
+          </span>
+        </Link>
+
         <button
           type="button"
           onClick={google}
@@ -106,14 +152,14 @@ export default function LoginPage() {
           className="flex w-full items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white px-4 py-3 text-[15px] font-medium text-slate-800 shadow-sm transition hover:bg-slate-50 hover:shadow disabled:opacity-60"
         >
           {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <GoogleLogo />}
-          Google ile giriş yap / kayıt ol
+          {mode === "editor" ? "Google ile giriş yap ve başvur" : "Google ile üye ol / giriş yap"}
         </button>
 
-        {!next && (
+        {mode === "editor" && (
           <div className="flex gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
             <ShieldAlert className="h-5 w-5 shrink-0" />
             <span>
-              İlk kez giriş yapıyorsanız hesabınız oluşturulur ve <strong>yönetim paneli, yönetici onayından sonra açılacaktır.</strong>
+              Editörlük başvurunuz yöneticiye iletilir. <strong>Yönetim paneli, yönetici onayından sonra açılacaktır.</strong>
             </span>
           </div>
         )}
@@ -142,10 +188,9 @@ export default function LoginPage() {
             <button type="button" onClick={reset} className="text-brand hover:underline">
               Şifremi unuttum
             </button>
-            <span className="text-xs text-slate-400">Şifrenizi Profilim sayfasından belirleyebilirsiniz.</span>
+            <span className="text-xs text-slate-400">Şifreyle giriş, şifre belirlemiş hesaplar içindir.</span>
           </div>
         </form>
-
       </div>
 
       {process.env.NEXT_PUBLIC_DEMO === "1" && (
@@ -157,6 +202,131 @@ export default function LoginPage() {
   );
 }
 
+/** Giriş yapmış (panel yetkisi olmayan) kişinin üyelik merkezi */
+function AccountHub({ mode, onMode }: { mode: Mode; onMode: (m: Mode) => void }) {
+  const { user, account, siteUser, member } = useAuth();
+  const [req, setReq] = useState<"loading" | "none" | "pending" | "rejected">("loading");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!user) return;
+    return onSnapshot(
+      doc(db, "staffRequests", user.uid),
+      (s) => setReq(s.exists() ? (s.data().status === "rejected" ? "rejected" : "pending") : "none"),
+      () => setReq("none"),
+    );
+  }, [user]);
+
+  async function applyEditor() {
+    if (!user) return;
+    setError("");
+    try {
+      await setDoc(doc(db, "staffRequests", user.uid), {
+        uid: user.uid,
+        email: (user.email || "").toLowerCase(),
+        name: user.displayName || "",
+        photoURL: user.photoURL || "",
+        status: "pending",
+        createdAt: serverTimestamp(),
+      });
+    } catch (e) {
+      setError(authErrorTR(e));
+    }
+  }
+
+  // "Editör başvurusu" seçilerek giriş yapıldıysa başvuruyu otomatik oluştur
+  useEffect(() => {
+    if (mode === "editor" && req === "none") {
+      applyEditor();
+      onMode("site");
+      sessionStorage.removeItem(MODE_KEY);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, req]);
+
+  const passive = !!account && !account.active;
+  const hasMembership = !!member && member.status && member.status !== "none";
+
+  return (
+    <div className="space-y-4">
+      {/* Site üyeliği */}
+      <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+        {user?.photoURL ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={user.photoURL} alt="" className="h-11 w-11 rounded-full" referrerPolicy="no-referrer" />
+        ) : (
+          <BadgeCheck className="h-8 w-8 text-emerald-600" />
+        )}
+        <div className="min-w-0 text-sm">
+          <div className="font-semibold text-emerald-900">Site üyeliğiniz aktif</div>
+          <div className="truncate text-emerald-800">{user?.displayName ? `${user.displayName} · ` : ""}{user?.email}</div>
+        </div>
+      </div>
+      {siteUser?.banned ? (
+        <Notice kind="error">Hesabınız yönetici tarafından yorum yapmaya kapatıldı.</Notice>
+      ) : (
+        <p className="flex items-start gap-2 text-sm text-slate-600">
+          <MessageSquare className="mt-0.5 h-4 w-4 shrink-0 text-brand" /> Artık makalelere yorum yapabilirsiniz.
+        </p>
+      )}
+
+      {/* Editörlük başvurusu durumu */}
+      {passive ? (
+        <Notice kind="warn">Yayın ekibi hesabınız yönetim tarafından pasif hale getirildi.</Notice>
+      ) : req === "pending" ? (
+        <div className="flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <Clock className="h-5 w-5 shrink-0" />
+          <div>
+            <div className="font-semibold">Editörlük başvurunuz alındı — yönetici onayı bekleniyor</div>
+            <p className="mt-1">
+              <strong>Yönetim paneli, yönetici onayından sonra açılacaktır.</strong> Onaylandığında bu sayfa kendiliğinden panele geçer.
+            </p>
+          </div>
+        </div>
+      ) : req === "rejected" ? (
+        <div className="flex gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
+          <ShieldAlert className="h-5 w-5 shrink-0" />
+          <div>
+            Editörlük başvurunuz onaylanmadı.
+            <button onClick={() => user && deleteDoc(doc(db, "staffRequests", user.uid)).catch(() => {})} className="mt-1 block font-medium underline">
+              Yeniden başvur
+            </button>
+          </div>
+        </div>
+      ) : req === "none" ? (
+        <button onClick={applyEditor} className="flex w-full items-center gap-3 rounded-xl border border-slate-200 p-3 text-left text-sm transition hover:border-brand hover:bg-brand-soft">
+          <PenLine className="h-5 w-5 shrink-0 text-brand" />
+          <span>
+            <span className="font-semibold text-slate-900">Editör / yazar olmak için başvur</span>
+            <span className="block text-xs text-slate-500">Yönetici onayından sonra makale yazabilirsiniz.</span>
+          </span>
+        </button>
+      ) : null}
+      {error && <Notice kind="error">{error}</Notice>}
+
+      <Link
+        href={hasMembership ? "/hesabim" : "/uyelik"}
+        className="flex w-full items-center gap-3 rounded-xl border border-slate-200 p-3 text-sm transition hover:border-slate-300 hover:bg-slate-50"
+      >
+        <Landmark className="h-5 w-5 shrink-0 text-slate-400" />
+        <span>
+          <span className="font-semibold text-slate-900">{hasMembership ? "Dernek üyelik işlemlerim" : "Dernek üyelik başvurusu"}</span>
+          <span className="block text-xs text-slate-500">Derneğe resmi üyelik ayrı bir başvurudur.</span>
+        </span>
+      </Link>
+
+      <div className="flex flex-wrap gap-2 pt-1">
+        <Link href="/makaleler" className="btn-primary">
+          Makalelere git
+        </Link>
+        <button className="btn-outline" onClick={() => signOut(auth)}>
+          Çıkış yap
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function GoogleLogo() {
   return (
     <svg viewBox="0 0 48 48" className="h-5 w-5" aria-hidden>
@@ -165,74 +335,5 @@ function GoogleLogo() {
       <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
       <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
     </svg>
-  );
-}
-
-/** Panel yetkisi olmayan kullanıcı: editörlük başvurusu otomatik oluşturulur, admin onayı beklenir. */
-function PendingApproval({ email, passive }: { email: string; passive: boolean }) {
-  const { user } = useAuth();
-  const [status, setStatus] = useState<"loading" | "pending" | "rejected" | "error">("loading");
-
-  useEffect(() => {
-    if (!user || passive) return;
-    const ref = doc(db, "staffRequests", user.uid);
-    return onSnapshot(
-      ref,
-      (s) => {
-        if (s.exists()) return setStatus(s.data().status === "rejected" ? "rejected" : "pending");
-        setDoc(ref, {
-          uid: user.uid,
-          email: (user.email || "").toLowerCase(),
-          name: user.displayName || "",
-          photoURL: user.photoURL || "",
-          status: "pending",
-          createdAt: serverTimestamp(),
-        }).catch(() => setStatus("error"));
-      },
-      () => setStatus("error"),
-    );
-  }, [user, passive]);
-
-  async function reapply() {
-    if (!user) return;
-    await deleteDoc(doc(db, "staffRequests", user.uid)).catch(() => {});
-  }
-
-  return (
-    <div className="space-y-4">
-      {passive ? (
-        <Notice kind="warn">Hesabınız yönetim tarafından pasif hale getirildi. Bilgi için dernek yönetimiyle iletişime geçin.</Notice>
-      ) : status === "rejected" ? (
-        <div className="flex gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
-          <ShieldAlert className="h-5 w-5 shrink-0" />
-          <div>
-            <strong>{email}</strong> için yapılan editörlük başvurusu yönetici tarafından onaylanmadı.
-            <button onClick={reapply} className="mt-2 block font-medium underline">
-              Yeniden başvur
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          {status === "loading" ? <Loader2 className="h-5 w-5 shrink-0 animate-spin" /> : <Clock className="h-5 w-5 shrink-0" />}
-          <div>
-            <div className="font-semibold">Hesabınız oluşturuldu — yönetici onayı bekleniyor</div>
-            <p className="mt-1">
-              <strong>{email}</strong> hesabıyla başvurunuz alındı. <strong>Yönetim paneli, yönetici onayından sonra açılacaktır.</strong> Yönetici rolünüzü
-              (editör veya yönetici) belirleyip onayladığında bu sayfa kendiliğinden panele geçer.
-            </p>
-            {status === "error" && <p className="mt-2 text-red-700">Başvuru kaydedilemedi, sayfayı yenileyip tekrar deneyin.</p>}
-          </div>
-        </div>
-      )}
-      <div className="flex flex-wrap gap-2">
-        <button className="btn-outline" onClick={() => signOut(auth)}>
-          Başka hesapla giriş yap
-        </button>
-        <Link href="/" className="btn-ghost">
-          Siteye dön
-        </Link>
-      </div>
-    </div>
   );
 }

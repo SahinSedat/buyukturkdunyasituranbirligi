@@ -8,7 +8,7 @@ import { doc, getDoc, onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch
 import { createContext, useContext, useEffect, useState } from "react";
 import { auth } from "./client";
 import { db, FOUNDER_EMAIL } from "./firebase";
-import { DEFAULT_SETTINGS, type Account, type Member, type Profile, type SiteSettings } from "./types";
+import { DEFAULT_SETTINGS, type Account, type Member, type Profile, type SiteSettings, type SiteUser } from "./types";
 
 type Ctx = {
   user: User | null;
@@ -16,6 +16,8 @@ type Ctx = {
   profile: Profile | null;
   /** members/{uid}: site hesabı + dernek üyeliği */
   member: Member | null;
+  /** siteUsers/{uid}: Google ile üye olan site üyesi (yorum yapabilir, panele giremez) */
+  siteUser: SiteUser | null;
   loading: boolean;
   isAdmin: boolean;
   /** Panel erişimi olan aktif yönetici/editör */
@@ -28,6 +30,7 @@ const AuthContext = createContext<Ctx>({
   account: null,
   profile: null,
   member: null,
+  siteUser: null,
   loading: true,
   isAdmin: false,
   isStaff: false,
@@ -39,6 +42,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [account, setAccount] = useState<Account | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [member, setMember] = useState<Member | null>(null);
+  const [siteUser, setSiteUser] = useState<SiteUser | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [acctReady, setAcctReady] = useState(false);
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SETTINGS);
@@ -52,6 +56,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setAccount(null);
           setProfile(null);
           setMember(null);
+          setSiteUser(null);
           setAcctReady(true);
         } else {
           setAcctReady(false);
@@ -88,10 +93,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       (s) => setMember(s.exists() ? ({ ...(s.data() as Member), id: s.id }) : null),
       () => setMember(null),
     );
+    // Giriş yapan herkes site üyesidir (yorum yapabilir); kaydı yoksa oluştur
+    const u4 = onSnapshot(
+      doc(db, "siteUsers", user.uid),
+      (s) => {
+        if (s.exists()) return setSiteUser({ ...(s.data() as SiteUser), id: s.id });
+        setSiteUser(null);
+        if (s.metadata?.fromCache || !user.email) return;
+        setDoc(doc(db, "siteUsers", user.uid), {
+          uid: user.uid,
+          email: user.email.toLowerCase(),
+          name: user.displayName || "",
+          photoURL: user.photoURL || "",
+          createdAt: serverTimestamp(),
+        }).catch(() => {});
+      },
+      () => setSiteUser(null),
+    );
     return () => {
       u1();
       u2();
       u3();
+      u4();
     };
   }, [user]);
 
@@ -110,7 +133,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isStaff = !!account && account.active;
 
   return (
-    <AuthContext.Provider value={{ user, account, profile, member, loading, isAdmin, isStaff, settings }}>
+    <AuthContext.Provider value={{ user, account, profile, member, siteUser, loading, isAdmin, isStaff, settings }}>
       {children}
     </AuthContext.Provider>
   );

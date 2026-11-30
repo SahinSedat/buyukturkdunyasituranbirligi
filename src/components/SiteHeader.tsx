@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { ChevronDown, House, LayoutDashboard, Menu, Search, User, PenLine, X } from "lucide-react";
+import { ChevronDown, House, LayoutDashboard, Menu, Search, User, UserPlus, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -13,7 +13,7 @@ type NavItem = { label: string; href: string; children?: { label: string; href: 
 export default function SiteHeader({ s }: { s: SiteSettings }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, isStaff, loading, member } = useAuth();
+  const { user, isStaff, loading } = useAuth();
   const [open, setOpen] = useState(false);
   const [searching, setSearching] = useState(false);
   const [q, setQ] = useState("");
@@ -58,10 +58,10 @@ export default function SiteHeader({ s }: { s: SiteSettings }) {
   ];
 
   // Editörlük ile dernek üyeliği ayrı kanallar: "Hesabım" sadece dernek üyelik başvurusu yapmış kişilere görünür.
-  const hasMembership = !!member && member.status && member.status !== "none";
-  const account = !loading && user && (isStaff || hasMembership);
-  const accountHref = isStaff ? "/panel" : "/hesabim";
-  const accountLabel = isStaff ? "Panel" : "Hesabım";
+  // Ekip → Panel; giriş yapmış site üyesi → Üyeliğim (üyelik merkezi); giriş yapmamış → Üye Ol
+  const account = !loading && user;
+  const accountHref = isStaff ? "/panel" : "/giris";
+  const accountLabel = isStaff ? "Panel" : "Üyeliğim";
 
   const isActive = (href: string) => {
     const path = href.split("?")[0];
@@ -125,8 +125,8 @@ export default function SiteHeader({ s }: { s: SiteSettings }) {
               {isStaff ? <LayoutDashboard className="h-4 w-4" /> : <User className="h-4 w-4" />} {accountLabel}
             </Link>
           ) : (
-            <Link href="/giris" className="btn-red hidden sm:inline-flex" title="Editör Girişi">
-              <PenLine className="h-4 w-4" /> Editör Girişi
+            <Link href="/giris" className="btn-red hidden sm:inline-flex" title="Üye Ol / Giriş">
+              <UserPlus className="h-4 w-4" /> Üye Ol
             </Link>
           )}
           <button className="rounded-lg p-2.5 text-white hover:bg-white/5 xl:hidden" aria-label="Menü" onClick={() => setOpen(true)}>
@@ -174,7 +174,7 @@ export default function SiteHeader({ s }: { s: SiteSettings }) {
                 </Link>
               ) : (
                 <Link href="/giris" className="btn-red">
-                  <PenLine className="h-4 w-4" /> Editör Girişi
+                  <UserPlus className="h-4 w-4" /> Üye Ol / Giriş
                 </Link>
               )}
             </div>
