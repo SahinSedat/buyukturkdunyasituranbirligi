@@ -159,15 +159,19 @@ export default async function Home() {
             <div className="relative">
               <p className="font-script text-3xl text-white sm:text-4xl">{s.slogan}</p>
               <p className="mx-auto mt-3 max-w-2xl text-slate-300">
-                Türk dünyasının ortak geleceği için çalışan derneğimize katılın ya da faaliyetlerimize bağışınızla destek olun.
+                {s.paymentsEnabled
+                  ? "Türk dünyasının ortak geleceği için çalışan derneğimize katılın ya da faaliyetlerimize bağışınızla destek olun."
+                  : "Türk dünyasının ortak geleceği için çalışan derneğimize katılın."}
               </p>
               <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
                 <Link href="/uyelik" className="btn-red">
                   <UserPlus className="h-4 w-4" /> Üye Ol
                 </Link>
-                <Link href="/bagis" className="btn-ghost-light">
-                  <HandHeart className="h-4 w-4" /> Bağış Yap
-                </Link>
+                {s.paymentsEnabled && (
+                  <Link href="/bagis" className="btn-ghost-light">
+                    <HandHeart className="h-4 w-4" /> Bağış Yap
+                  </Link>
+                )}
               </div>
             </div>
           </div>

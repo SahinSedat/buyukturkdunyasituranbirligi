@@ -13,9 +13,9 @@ function load(): DB {
   if (fs.existsSync(FILE)) {
     db = JSON.parse(fs.readFileSync(FILE, "utf8"));
     // Eski demo verisini yeni tasarıma taşı (kullanıcının eklediği makaleler korunur)
-    if ((db as { version?: number }).version !== 5) {
+    if ((db as { version?: number }).version !== 6) {
       const fresh = seed();
-      db!.version = 5;
+      db!.version = 6;
       db!.cols.settings = { site: { ...fresh.cols.settings.site, ...(db!.cols.settings?.site || {}) } };
       db!.cols.events = { ...fresh.cols.events, ...(db!.cols.events || {}) };
       for (const c of ["members", "memberVerify", "payments", "polls", "pages"]) db!.cols[c] = { ...fresh.cols[c], ...(db!.cols[c] || {}) };

@@ -4,6 +4,7 @@ import { fmtDate } from "@/lib/format";
 import type { Article, Profile, SiteSettings, Social } from "@/lib/types";
 import { SOCIAL_FIELDS } from "@/lib/types";
 import { CookieBanner, CookieSettingsLink } from "./PublicUI";
+import { brandColor, SocialIcon } from "./SocialIcon";
 import SiteHeader from "./SiteHeader";
 import { Avatar } from "./ui";
 
@@ -62,16 +63,19 @@ export function SocialLinks({ social, className = "" }: { social?: Social; class
   const items = SOCIAL_FIELDS.filter((f) => social?.[f.key]);
   if (!items.length) return null;
   return (
-    <div className={`flex flex-wrap gap-2 ${className}`}>
+    <div className={`flex flex-wrap gap-2.5 ${className}`}>
       {items.map((f) => (
         <a
           key={f.key}
           href={social![f.key]}
           target="_blank"
           rel="noopener noreferrer"
-          className="rounded-full border border-white/15 px-3 py-1 text-xs text-slate-300 transition hover:border-gold hover:text-gold-light"
+          title={f.label}
+          aria-label={f.label}
+          style={{ "--brand": brandColor(f.key) } as React.CSSProperties}
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-300 transition hover:-translate-y-0.5 hover:border-[var(--brand)] hover:text-[var(--brand)]"
         >
-          {f.label}
+          <SocialIcon name={f.key} className="h-[18px] w-[18px]" />
         </a>
       ))}
     </div>
@@ -88,10 +92,11 @@ export function SiteFooter({ s }: { s: SiteSettings }) {
     ["Anketler", "/anket"],
     ["Üyelik Başvurusu", "/uyelik"],
     ["Üyelik Sorgulama", "/uyelik-sorgula"],
-    ["Aidat ve Bağış", "/bagis"],
+    ...(s.paymentsEnabled ? [["Aidat ve Bağış", "/bagis"]] : []),
     ["İletişim", "/iletisim"],
   ];
   const legal = [
+    ["Dernek Tüzüğü", "/sayfa/tuzuk"],
     ["KVKK Aydınlatma Metni", "/sayfa/kvkk"],
     ["Kullanıcı Sözleşmesi", "/sayfa/kullanici-sozlesmesi"],
     ["Çerez Politikası", "/sayfa/cerez-politikasi"],

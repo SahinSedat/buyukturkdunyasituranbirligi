@@ -2,6 +2,7 @@
 
 import { doc, setDoc } from "firebase/firestore";
 import { useEffect, useState } from "react";
+import PaymentsToggle from "@/components/PaymentsToggle";
 import AdminOnly from "@/components/AdminOnly";
 import ImageField from "@/components/ImageField";
 import { Notice, PageHeader } from "@/components/ui";
@@ -39,7 +40,7 @@ function Settings() {
     setMsg(null);
     try {
       const categories = cats.split(",").map((c) => c.trim()).filter(Boolean);
-      await setDoc(doc(db, "settings", "site"), { ...s, categories });
+      await setDoc(doc(db, "settings", "site"), { ...s, categories, paymentsEnabled: settings.paymentsEnabled });
       setMsg({ kind: "success", text: "Ayarlar kaydedildi." });
     } catch (e) {
       setMsg({ kind: "error", text: authErrorTR(e) });
@@ -131,6 +132,7 @@ function Settings() {
           <h3 className="font-semibold text-slate-900">Üyelik ve ödeme</h3>
           <p className="hint">Üyelik formu, aidat ve bağış sayfalarında görünür.</p>
         </div>
+        <PaymentsToggle />
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <label className="label">Resmi dernek adı (formlarda ve yasal metinlerde)</label>
@@ -188,7 +190,10 @@ function Settings() {
         </div>
 
         <div className="grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-2">
-          <SiteFileField label="Dernek tüzüğü (PDF)" value={s.statuteURL} onChange={(v) => set("statuteURL", v)} />
+          <div className="text-sm text-slate-600">
+            <div className="label">Dernek tüzüğü</div>
+            Tüzük metni <a href="/panel/sayfalar" className="text-brand underline">Sayfalar → Dernek Tüzüğü</a> bölümünden düzenlenir.
+          </div>
           <SiteFileField
             label="Resmi üyelik formu (isteğe bağlı PDF)"
             hint="Boşsa site, bilgileri dolu yazdırılabilir formu kendisi oluşturur."

@@ -1,6 +1,7 @@
 import { HandHeart, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import DonationForm from "@/components/DonationForm";
 import { BankCards } from "@/components/PublicUI";
 import { PageBanner, PublicShell } from "@/components/SiteChrome";
@@ -11,6 +12,7 @@ export const metadata: Metadata = { title: "Aidat ve Bağış" };
 
 export default async function DonatePage() {
   const s = await getSettings();
+  if (!s.paymentsEnabled) notFound();
   return (
     <PublicShell s={s}>
       <PageBanner eyebrow="Destek olun" title="Aidat ve Bağış" desc="Derneğimizin faaliyetlerine katkınız için teşekkür ederiz." />

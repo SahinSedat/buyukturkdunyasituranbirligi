@@ -10,6 +10,9 @@ export interface Social {
   facebook?: string;
   linkedin?: string;
   youtube?: string;
+  tiktok?: string;
+  telegram?: string;
+  whatsapp?: string;
 }
 
 /** users/{uid} — gizli hesap bilgisi (rol, aktiflik) */
@@ -124,6 +127,8 @@ export interface SiteSettings {
   duesText: string;
   donationText: string;
   bankAccounts: BankAccount[];
+  /** Aidat ve bağış toplama açık mı? Kapalıyken sitede aidat/bağış/IBAN hiçbir yerde görünmez. */
+  paymentsEnabled: boolean;
   /** Admin'in yüklediği boş üyelik formu (PDF) — boşsa site kendi yazdırılabilir formunu kullanır */
   membershipFormURL: string;
   statuteURL: string;
@@ -233,11 +238,12 @@ export interface SitePage {
 export const DEFAULT_SETTINGS: SiteSettings = {
   officialName: "Türk İslam Dünyası Turan Keneşi Sosyal Yardımlaşma ve Dayanışma Derneği",
   presidentName: "Adnan Şimşek",
-  entryFee: "",
-  annualFee: "",
+  entryFee: "25 TL",
+  annualFee: "25 TL",
   duesText: "Yıllık aidatınızı aşağıdaki hesaba açıklama kısmına adınızı ve üye numaranızı yazarak yatırabilir, dekontu bu sayfadan yükleyebilirsiniz.",
   donationText: "Derneğimizin kültür, eğitim ve sosyal yardımlaşma faaliyetlerine bağışlarınızla destek olabilirsiniz. Bağışınızı yaptıktan sonra dekontu yükleyerek bize iletebilirsiniz.",
   bankAccounts: [],
+  paymentsEnabled: false,
   membershipFormURL: "",
   statuteURL: "",
   namePrefix: "Büyük Türk Dünyası",
@@ -269,4 +275,7 @@ export const SOCIAL_FIELDS: { key: keyof Social; label: string; placeholder: str
   { key: "facebook", label: "Facebook", placeholder: "https://facebook.com/..." },
   { key: "linkedin", label: "LinkedIn", placeholder: "https://linkedin.com/in/..." },
   { key: "youtube", label: "YouTube", placeholder: "https://youtube.com/..." },
+  { key: "tiktok", label: "TikTok", placeholder: "https://tiktok.com/@..." },
+  { key: "telegram", label: "Telegram", placeholder: "https://t.me/..." },
+  { key: "whatsapp", label: "WhatsApp", placeholder: "https://wa.me/90..." },
 ];

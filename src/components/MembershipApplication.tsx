@@ -176,11 +176,9 @@ export default function MembershipApplication({ member, onDone }: { member: Memb
           <button type="button" className="btn-red" onClick={downloadForm} disabled={!!busy}>
             <Printer className="h-4 w-4" /> Doldurulmuş formu indir / yazdır
           </button>
-          {settings.statuteURL && (
-            <a href={settings.statuteURL} target="_blank" className="btn-ghost-light">
-              <Download className="h-4 w-4" /> Dernek tüzüğü
-            </a>
-          )}
+          <a href="/sayfa/tuzuk" target="_blank" className="btn-ghost-light">
+            <Download className="h-4 w-4" /> Dernek tüzüğü
+          </a>
         </div>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <Field label="İmzalı üyelik formu *">

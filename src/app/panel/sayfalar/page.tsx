@@ -27,7 +27,7 @@ function Pages() {
   const [slug, setSlug] = useState<PageSlug>("faaliyetler");
   return (
     <div>
-      <PageHeader title="Sayfalar" desc="Faaliyetlerimiz sayfası ve yasal metinler (KVKK, sözleşmeler, çerez politikası)." />
+      <PageHeader title="Sayfalar" desc="Dernek tüzüğü, faaliyetlerimiz sayfası ve yasal metinler (KVKK, sözleşmeler, çerez politikası)." />
       <div className="mb-5 flex gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1">
         {PAGE_SLUGS.map((s) => (
           <button key={s} onClick={() => setSlug(s)} className={clsx("whitespace-nowrap rounded-lg px-3 py-1.5 text-sm", slug === s ? "bg-white font-medium shadow-sm" : "text-slate-600")}>
@@ -76,7 +76,7 @@ function PageEditor({ slug }: { slug: PageSlug }) {
 
   return (
     <div className="space-y-4">
-      {slug !== "faaliyetler" && (
+      {slug !== "faaliyetler" && slug !== "tuzuk" && (
         <Notice kind="warn">Bu yasal metin bir şablondur. Yayınlamadan önce derneğin hukuk danışmanına kontrol ettirmenizi öneririz.</Notice>
       )}
       <div>

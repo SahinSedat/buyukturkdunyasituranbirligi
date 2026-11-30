@@ -164,7 +164,10 @@ service cloud.firestore {
           && d.filePath is string && d.filePath.size() < 300
           && d.createdAt == request.time;
       }
-      allow create: if okPayment() && (
+      function paymentsOpen() {
+        return get(/databases/$(database)/documents/settings/site).data.get('paymentsEnabled', false) == true;
+      }
+      allow create: if okPayment() && paymentsOpen() && (
         (request.resource.data.kind == 'donation'
           && (request.resource.data.uid == null || (signedIn() && request.resource.data.uid == request.auth.uid)))
         || (request.resource.data.kind == 'dues' && signedIn()

@@ -49,7 +49,8 @@ export default function SiteHeader({ s }: { s: SiteSettings }) {
       children: [
         { label: "Üyelik Başvurusu", href: "/uyelik" },
         { label: "Üyelik Sorgulama", href: "/uyelik-sorgula" },
-        { label: "Aidat ve Bağış", href: "/bagis" },
+        ...(s.paymentsEnabled ? [{ label: "Aidat ve Bağış", href: "/bagis" }] : []),
+        { label: "Dernek Tüzüğü", href: "/sayfa/tuzuk" },
       ],
     },
     { label: "İletişim", href: "/iletisim" },

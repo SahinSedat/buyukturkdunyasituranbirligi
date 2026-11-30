@@ -53,35 +53,33 @@ export default async function MembershipPage() {
           <p className="mt-3 text-center text-xs text-slate-500">Hesabınız yoksa “Başvuruya başla” sizi önce giriş/kayıt sayfasına yönlendirir.</p>
         </section>
 
-        {(s.entryFee || s.annualFee || s.statuteURL) && (
-          <section className="gold-border grid gap-4 rounded-2xl bg-navy-900/80 p-6 sm:grid-cols-3">
-            {s.entryFee && (
+        <section className="gold-border grid gap-4 rounded-2xl bg-navy-900/80 p-6 sm:grid-cols-3">
+            {s.paymentsEnabled && s.entryFee && (
               <div>
                 <div className="text-xs uppercase tracking-widest text-slate-500">Giriş aidatı</div>
                 <div className="mt-1 text-2xl font-bold text-white">{s.entryFee}</div>
               </div>
             )}
-            {s.annualFee && (
+            {s.paymentsEnabled && s.annualFee && (
               <div>
                 <div className="text-xs uppercase tracking-widest text-slate-500">Yıllık aidat</div>
                 <div className="mt-1 text-2xl font-bold text-white">{s.annualFee}</div>
               </div>
             )}
-            <div className="flex flex-col gap-2 sm:items-end sm:justify-center">
-              {s.statuteURL && (
-                <a href={s.statuteURL} target="_blank" className="text-sm text-gold-light underline">
-                  Dernek tüzüğü
-                </a>
-              )}
+            <div className="flex flex-col gap-2 sm:col-start-3 sm:items-end sm:justify-center">
+              <Link href="/sayfa/tuzuk" className="text-sm text-gold-light underline">
+                Dernek tüzüğü
+              </Link>
               <Link href="/sayfa/uyelik-sozlesmesi" className="text-sm text-gold-light underline">
                 Üyelik sözleşmesi
               </Link>
-              <Link href="/bagis" className="text-sm text-gold-light underline">
-                Aidat ve bağış hesapları
-              </Link>
+              {s.paymentsEnabled && (
+                <Link href="/bagis" className="text-sm text-gold-light underline">
+                  Aidat ve bağış hesapları
+                </Link>
+              )}
             </div>
           </section>
-        )}
 
         <section className="grid gap-5 md:grid-cols-3">
           {PERKS.map((p) => (

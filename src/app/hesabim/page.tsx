@@ -98,7 +98,7 @@ export default function AccountPage() {
         </div>
 
         {/* Durum */}
-        <StatusCard member={member} />
+        <StatusCard member={member} payments={settings.paymentsEnabled} />
 
         {isMember && <MemberCard member={member} />}
 
@@ -114,7 +114,7 @@ export default function AccountPage() {
           </button>
         )}
 
-        {isMember && <DuesSection member={member} />}
+        {isMember && settings.paymentsEnabled && <DuesSection member={member} />}
 
         {polls.length > 0 && (
           <section>
@@ -131,12 +131,12 @@ export default function AccountPage() {
   );
 }
 
-function StatusCard({ member }: { member: Member }) {
+function StatusCard({ member, payments }: { member: Member; payments: boolean }) {
   const st = member.status;
   const cfg = {
     none: { icon: UserRound, cls: "border-white/15", text: "Site hesabınız aktif. Dernek üyesi olmak için aşağıdaki başvuru formunu doldurun." },
     pending: { icon: Clock, cls: "border-amber-400/40", text: "Başvurunuz Yönetim Kurulu tarafından inceleniyor. Sonuçlandığında bu sayfada göreceksiniz." },
-    approved: { icon: BadgeCheck, cls: "border-emerald-400/40", text: "Dernek üyeliğiniz aktif. Aidat ödemelerinizi bu sayfadan bildirebilirsiniz." },
+    approved: { icon: BadgeCheck, cls: "border-emerald-400/40", text: payments ? "Dernek üyeliğiniz aktif. Aidat ödemelerinizi bu sayfadan bildirebilirsiniz." : "Dernek üyeliğiniz aktif." },
     rejected: { icon: ShieldAlert, cls: "border-red-400/40", text: "Başvurunuz kabul edilmedi. Bilgilerinizi düzeltip yeniden başvurabilirsiniz." },
     passive: { icon: ShieldAlert, cls: "border-slate-400/40", text: "Üyeliğiniz pasif durumda. Bilgi için dernekle iletişime geçin." },
   }[st];

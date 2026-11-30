@@ -5,6 +5,7 @@ import { collection, deleteDoc, doc, onSnapshot, updateDoc } from "firebase/fire
 import { Check, Download, ExternalLink, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import AdminOnly from "@/components/AdminOnly";
+import PaymentsToggle from "@/components/PaymentsToggle";
 import { Badge, Empty, PageHeader, Spinner } from "@/components/ui";
 import { db } from "@/lib/firebase";
 import { fmtDate, toDate } from "@/lib/format";
@@ -90,6 +91,9 @@ function Payments() {
           </button>
         }
       />
+      <div className="mb-6">
+        <PaymentsToggle />
+      </div>
 
       <div className="mb-5 grid gap-3 sm:grid-cols-2">
         <div className="card p-4">

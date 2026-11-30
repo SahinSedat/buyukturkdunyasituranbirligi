@@ -33,7 +33,7 @@ export function seed() {
   });
 
   return {
-    version: 5,
+    version: 6,
     auth: {
       "demo-admin": { uid: "demo-admin", email: "admin@turankengesi.org", password: "demo1234" },
       "demo-ahmet": { uid: "demo-ahmet", email: "ahmet@turankengesi.org", password: "demo1234" },
@@ -58,6 +58,7 @@ export function seed() {
           address: "Kızılay, Çankaya\nAnkara",
           social: { instagram: "https://instagram.com/", x: "https://x.com/" },
           categories: ["Türk Dünyası", "Kültür", "Tarih", "Dil ve Edebiyat", "Duyurular"],
+          paymentsEnabled: true,
           officialName: "Türk İslam Dünyası Turan Keneşi Sosyal Yardımlaşma ve Dayanışma Derneği",
           presidentName: "Adnan Şimşek",
           entryFee: "100 ₺",
