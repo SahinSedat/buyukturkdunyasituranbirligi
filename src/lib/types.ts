@@ -32,7 +32,7 @@ export interface Profile {
   bio: string;
   photoURL: string;
   social: Social;
-  /** Kişinin tercihi: "Yazarlarımız ve Yönetimimiz" listesinde görünsün mü (varsayılan: evet) */
+  /** Kişinin tercihi: "Yazarlarımız" sayfasında görünsün mü (varsayılan: evet) */
   showOnSite?: boolean;
   /** Sistem: aktif ekip üyesi mi? Ekipten çıkarılınca / pasif yapılınca false olur */
   listed?: boolean;
@@ -134,6 +134,8 @@ export interface SiteSettings {
   duesText: string;
   donationText: string;
   bankAccounts: BankAccount[];
+  /** Derneğimiz sayfasındaki Dernek Yönetimi listesi */
+  board: BoardMember[];
   /** Sitede arka plan müziği çalsın mı? */
   musicEnabled: boolean;
   /** Arka plan müzik listesi (panelden yüklenir) */
@@ -143,6 +145,13 @@ export interface SiteSettings {
   /** Admin'in yüklediği boş üyelik formu (PDF) — boşsa site kendi yazdırılabilir formunu kullanır */
   membershipFormURL: string;
   statuteURL: string;
+}
+
+/** Dernek yönetim kurulu üyesi (site hesaplarından bağımsız, panelden yönetilir) */
+export interface BoardMember {
+  name: string;
+  title: string;
+  photoURL: string;
 }
 
 export interface MusicTrack {
@@ -264,6 +273,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   paymentsEnabled: false,
   musicEnabled: true,
   music: [],
+  board: [],
   membershipFormURL: "",
   statuteURL: "",
   namePrefix: "Büyük Türk Dünyası",

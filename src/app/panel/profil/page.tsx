@@ -170,10 +170,10 @@ function VisibilityCard() {
         <h3 className="font-semibold text-slate-900">Profilim sitede görünsün mü?</h3>
         <p className="mt-1 text-sm text-slate-500">
           {on ? "Açık: " : "Kapalı: "}
-          <Link href="/dernegimiz#ekibimiz" target="_blank" className="text-brand underline">
-            Derneğimiz → Yazarlarımız ve Yönetimimiz
+          <Link href="/yazarlar" target="_blank" className="text-brand underline">
+            Yazarlarımız sayfasında
           </Link>{" "}
-          bölümünde fotoğrafınız, adınız ve ünvanınız {on ? "görünüyor." : "görünmüyor."} Makalelerinizdeki yazar bilgisi her durumda görünür.
+          fotoğrafınız, adınız ve ünvanınız {on ? "görünüyor." : "görünmüyor."} Makalelerinizdeki yazar bilgisi her durumda görünür.
         </p>
         {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
       </div>

@@ -12,7 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
   const fixed: MetadataRoute.Sitemap = [
     { url: SITE_URL, lastModified: now, changeFrequency: "daily", priority: 1 },
-    ...["/makaleler", "/etkinlikler", "/dernegimiz", "/faaliyetler", "/uyelik", "/uyelik-sorgula", "/galeri", "/anket", "/iletisim"].map((p) => ({
+    ...["/makaleler", "/yazarlar", "/etkinlikler", "/dernegimiz", "/faaliyetler", "/uyelik", "/uyelik-sorgula", "/galeri", "/anket", "/iletisim"].map((p) => ({
       url: `${SITE_URL}${p}`,
       lastModified: now,
       changeFrequency: (p === "/makaleler" ? "daily" : "weekly") as "daily" | "weekly",

@@ -31,7 +31,8 @@ export default function SiteHeader({ s }: { s: SiteSettings }) {
       children: [
         { label: "Hakkımızda", href: "/dernegimiz" },
         { label: "Faaliyetlerimiz", href: "/faaliyetler" },
-        { label: "Yazarlarımız", href: "/dernegimiz#ekibimiz" },
+        { label: "Dernek Yönetimi", href: "/dernegimiz#yonetim" },
+        { label: "Yazarlarımız", href: "/yazarlar" },
         { label: "Galeri", href: "/galeri" },
         { label: "Anketler", href: "/anket" },
       ],

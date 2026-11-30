@@ -40,7 +40,7 @@ function Settings() {
     setMsg(null);
     try {
       const categories = cats.split(",").map((c) => c.trim()).filter(Boolean);
-      await setDoc(doc(db, "settings", "site"), { ...s, categories, paymentsEnabled: settings.paymentsEnabled, musicEnabled: settings.musicEnabled, music: settings.music });
+      await setDoc(doc(db, "settings", "site"), { ...s, categories, paymentsEnabled: settings.paymentsEnabled, musicEnabled: settings.musicEnabled, music: settings.music, board: settings.board });
       setMsg({ kind: "success", text: "Ayarlar kaydedildi." });
     } catch (e) {
       setMsg({ kind: "error", text: authErrorTR(e) });

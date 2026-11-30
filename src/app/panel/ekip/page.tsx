@@ -90,7 +90,7 @@ function Team() {
     if (!confirm(`${name} ekipten çıkarılsın mı? Panel erişimi kapanır; yazdığı makaleler sitede kalır.`)) return;
     try {
       await deleteDoc(doc(db, "users", m.id));
-      // Sitedeki "Yazarlarımız ve Yönetimimiz" listesinden kaldır (makaleleri sitede kalır)
+      // Sitedeki "Yazarlarımız" listesinden kaldır (makaleleri sitede kalır)
       await updateDoc(doc(db, "profiles", m.id), { listed: false }).catch(() => {});
       await deleteDoc(doc(db, "staffCredentials", m.id)).catch(() => {});
     } catch (e) {
@@ -553,7 +553,7 @@ function ProfileDialog({ uid, profile, onClose }: { uid: string; profile?: Profi
         </div>
         <label className="flex items-center gap-2 text-sm text-slate-700">
           <input type="checkbox" checked={showOnSite} onChange={(e) => setShowOnSite(e.target.checked)} />
-          Sitede “Yazarlarımız ve Yönetimimiz” bölümünde görünsün
+          Sitede “Yazarlarımız” sayfasında görünsün
         </label>
         {error && <Notice kind="error">{error}</Notice>}
         <div className="flex justify-end gap-2">

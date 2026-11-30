@@ -111,6 +111,7 @@ export function SiteFooter({ s }: { s: SiteSettings }) {
     ["Derneğimiz", "/dernegimiz"],
     ["Faaliyetlerimiz", "/faaliyetler"],
     ["Makaleler", "/makaleler"],
+    ["Yazarlarımız", "/yazarlar"],
     ["Etkinlikler", "/etkinlikler"],
     ["Galeri", "/galeri"],
     ["Anketler", "/anket"],
@@ -195,6 +196,44 @@ export function SiteFooter({ s }: { s: SiteSettings }) {
         © {new Date().getFullYear()} {s.officialName || `${s.namePrefix} ${s.name} ${s.nameSuffix}`} · Tüm hakları saklıdır
       </div>
     </footer>
+  );
+}
+
+/** Dikey portre kart: fotoğraf + ad + ünvan (Dernek Yönetimi ve Yazarlarımız) */
+export function PortraitCard({ name, title, photoURL, href }: { name: string; title?: string; photoURL?: string; href?: string }) {
+  const initials = name
+    .split(" ")
+    .filter(Boolean)
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join("")
+    .toLocaleUpperCase("tr-TR");
+  const body = (
+    <>
+      <div className="relative aspect-[3/4] overflow-hidden bg-gradient-to-b from-navy-800 to-navy-950">
+        {photoURL ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photoURL} alt={name} className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-105" />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center font-display text-5xl font-bold text-gold/40">{initials}</div>
+        )}
+        <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-navy-950 via-navy-950/70 to-transparent" />
+      </div>
+      <div className="absolute inset-x-0 bottom-0 p-3 text-center sm:p-4">
+        <div className="font-display text-sm font-bold leading-tight text-white sm:text-base">{name}</div>
+        {title && <div className="mt-1 text-[11px] font-medium uppercase tracking-wider text-gold sm:text-xs">{title}</div>}
+        <span className="mx-auto mt-2 block h-0.5 w-8 bg-turk-red transition-all group-hover:w-14" />
+      </div>
+    </>
+  );
+  const cls =
+    "gold-border group relative block overflow-hidden rounded-2xl bg-navy-900 shadow-[0_20px_40px_-20px_rgba(0,0,0,0.8)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_25px_50px_-15px_rgba(201,162,39,0.35)]";
+  return href ? (
+    <Link href={href} className={cls}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cls}>{body}</div>
   );
 }
 
