@@ -10,6 +10,7 @@ import { PageBanner, PublicShell } from "@/components/SiteChrome";
 import { authErrorTR, useAuth } from "@/lib/auth";
 import { auth } from "@/lib/client";
 import { db } from "@/lib/firebase";
+import PasswordInput from "@/components/PasswordInput";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -81,11 +82,11 @@ export default function SignupPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-sm text-slate-300">Şifre *</label>
-              <input className="input-dark" type="password" minLength={6} required autoComplete="new-password" value={f.password} onChange={set("password")} />
+              <PasswordInput className="input-dark" minLength={6} required autoComplete="new-password" value={f.password} onChange={set("password")} />
             </div>
             <div>
               <label className="mb-1 block text-sm text-slate-300">Şifre (tekrar) *</label>
-              <input className="input-dark" type="password" minLength={6} required autoComplete="new-password" value={f.password2} onChange={set("password2")} />
+              <PasswordInput className="input-dark" minLength={6} required autoComplete="new-password" value={f.password2} onChange={set("password2")} />
             </div>
           </div>
           <div className="space-y-3 pt-2">

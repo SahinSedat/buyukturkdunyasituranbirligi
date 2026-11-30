@@ -5,6 +5,7 @@ import { PollCard } from "@/components/PublicUI";
 import { ArticleCard, PublicShell, SectionTitle } from "@/components/SiteChrome";
 import { fmtDate, toDate } from "@/lib/format";
 import { getActivePolls, getEvents, getProfiles, getPublishedArticles, getSettings } from "@/lib/public";
+import { articleImage } from "@/lib/youtube";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +52,7 @@ export default async function Home() {
             <Link href={`/makale/${featured.slug}`} className="panel-dark group grid overflow-hidden sm:grid-cols-2">
               <div className="relative aspect-[16/10] overflow-hidden bg-navy-800 sm:aspect-auto">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {featured.coverURL && <img src={featured.coverURL} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" />}
+                {articleImage(featured) && <img src={articleImage(featured)} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" />}
                 <div className="absolute inset-0 hidden bg-gradient-to-r from-transparent to-navy-900/90 sm:block" />
               </div>
               <div className="flex flex-col justify-center p-6 sm:p-7">

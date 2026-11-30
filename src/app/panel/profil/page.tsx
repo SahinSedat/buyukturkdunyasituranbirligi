@@ -11,6 +11,7 @@ import { authErrorTR, useAuth } from "@/lib/auth";
 import { auth } from "@/lib/client";
 import { db } from "@/lib/firebase";
 import { SOCIAL_FIELDS, type Profile } from "@/lib/types";
+import PasswordInput from "@/components/PasswordInput";
 
 const EMPTY_PROFILE: Profile = { name: "", title: "", bio: "", photoURL: "", social: {} };
 
@@ -73,14 +74,14 @@ export default function ProfilePage() {
             <ImageField
               value={p.photoURL}
               uid={user.uid}
-              shape="round"
+              shape="portrait"
               onChange={(url) => {
                 const next = { ...p, photoURL: url };
                 setP(next);
                 save(next);
               }}
             />
-            <span className="text-xs text-slate-500">Fotoğrafı değiştir</span>
+            <span className="max-w-36 text-center text-xs text-slate-500">Dikey (portre) fotoğraf önerilir. Sitede yazar ve yönetim kartlarında görünür.</span>
           </div>
           <div className="flex-1 space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -179,15 +180,15 @@ function PasswordCard() {
       <div className="grid gap-4 sm:grid-cols-3">
         <div>
           <label className="label">Mevcut şifre</label>
-          <input className="input" type="password" required value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />
+          <PasswordInput className="input" required value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />
         </div>
         <div>
           <label className="label">Yeni şifre</label>
-          <input className="input" type="password" minLength={6} required value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" />
+          <PasswordInput className="input" minLength={6} required value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" />
         </div>
         <div>
           <label className="label">Yeni şifre (tekrar)</label>
-          <input className="input" type="password" minLength={6} required value={next2} onChange={(e) => setNext2(e.target.value)} autoComplete="new-password" />
+          <PasswordInput className="input" minLength={6} required value={next2} onChange={(e) => setNext2(e.target.value)} autoComplete="new-password" />
         </div>
       </div>
       <div className="mt-4 flex items-center justify-end gap-3">

@@ -11,6 +11,7 @@ import { authErrorTR, useAuth } from "@/lib/auth";
 import { db } from "@/lib/firebase";
 import { fmtDate } from "@/lib/format";
 import type { Article, ArticleStatus } from "@/lib/types";
+import { articleImage } from "@/lib/youtube";
 
 const TABS: { key: "all" | ArticleStatus; label: string }[] = [
   { key: "all", label: "Tümü" },
@@ -111,7 +112,7 @@ export default function ArticlesPage() {
             <div key={a.id} className="flex items-center gap-4 px-4 py-3 sm:px-5">
               <div className="hidden h-14 w-20 shrink-0 overflow-hidden rounded-lg bg-slate-100 sm:block">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {a.coverURL && <img src={a.coverURL} alt="" className="h-full w-full object-cover" />}
+                {articleImage(a) && <img src={articleImage(a)} alt="" className="h-full w-full object-cover" />}
               </div>
               <div className="min-w-0 flex-1">
                 <Link href={`/panel/makaleler/${a.id}`} className="block truncate font-medium text-slate-900 hover:text-brand">

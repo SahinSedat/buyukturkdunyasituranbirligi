@@ -2,7 +2,6 @@ import { Compass, Eye, Handshake } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Ornament, PageBanner, PublicShell } from "@/components/SiteChrome";
-import { Avatar } from "@/components/ui";
 import { getAllProfiles, getSettings } from "@/lib/public";
 
 export const dynamic = "force-dynamic";
@@ -47,13 +46,33 @@ export default async function AboutPage() {
               <h2 className="font-display text-2xl font-bold text-white">Yazarlarımız ve Yönetimimiz</h2>
               <Ornament className="mx-auto mt-3" />
             </div>
-            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-10 grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
               {team.map((p) => (
-                <Link key={p.id} href={`/yazar/${p.id}`} className="panel-dark flex items-center gap-4 p-5 transition hover:border-gold/50">
-                  <Avatar src={p.photoURL} name={p.name} size={64} />
-                  <div className="min-w-0">
-                    <div className="font-semibold text-white">{p.name}</div>
-                    <div className="text-sm text-gold">{p.title}</div>
+                <Link
+                  key={p.id}
+                  href={`/yazar/${p.id}`}
+                  className="gold-border group relative overflow-hidden rounded-2xl bg-navy-900 shadow-[0_20px_40px_-20px_rgba(0,0,0,0.8)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_25px_50px_-15px_rgba(201,162,39,0.35)]"
+                >
+                  <div className="relative aspect-[3/4] overflow-hidden bg-gradient-to-b from-navy-800 to-navy-950">
+                    {p.photoURL ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={p.photoURL} alt={p.name} className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-105" />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center font-display text-5xl font-bold text-gold/40">
+                        {p.name
+                          .split(" ")
+                          .map((w) => w[0])
+                          .slice(0, 2)
+                          .join("")
+                          .toLocaleUpperCase("tr-TR")}
+                      </div>
+                    )}
+                    <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-navy-950 via-navy-950/70 to-transparent" />
+                  </div>
+                  <div className="absolute inset-x-0 bottom-0 p-3 text-center sm:p-4">
+                    <div className="font-display text-sm font-bold leading-tight text-white sm:text-base">{p.name}</div>
+                    {p.title && <div className="mt-1 text-[11px] font-medium uppercase tracking-wider text-gold sm:text-xs">{p.title}</div>}
+                    <span className="mx-auto mt-2 block h-0.5 w-8 bg-turk-red transition-all group-hover:w-14" />
                   </div>
                 </Link>
               ))}

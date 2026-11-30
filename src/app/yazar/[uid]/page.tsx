@@ -30,7 +30,7 @@ export default async function AuthorPage({ params }: Props) {
             <h1 className="gold-text mt-1 font-display text-3xl font-bold sm:text-4xl">{p.name}</h1>
             {p.title && <div className="mt-1 text-slate-200">{p.title}</div>}
             {p.bio && <p className="mt-3 max-w-2xl whitespace-pre-line text-slate-400">{p.bio}</p>}
-            <SocialLinks social={p.social} className="mt-4 justify-center sm:justify-start" />
+            <SocialLinks social={p.social} size={38} className="mt-4 justify-center sm:justify-start" />
           </div>
         </div>
       </div>

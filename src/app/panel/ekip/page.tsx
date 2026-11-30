@@ -6,6 +6,7 @@ import {
 import { Check, Copy, KeyRound, Mail, MoreHorizontal, Pencil, Plus, RefreshCw, ShieldCheck, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import AdminOnly from "@/components/AdminOnly";
+import ImageField from "@/components/ImageField";
 import { useProfiles } from "@/components/hooks";
 import { Avatar, Badge, Notice, PageHeader, Spinner } from "@/components/ui";
 import { authErrorTR, useAuth } from "@/lib/auth";
@@ -491,6 +492,8 @@ function ProfileDialog({ uid, profile, onClose }: { uid: string; profile?: Profi
   const [name, setName] = useState(profile?.name || "");
   const [title, setTitle] = useState(profile?.title || "");
   const [bio, setBio] = useState(profile?.bio || "");
+  const [photoURL, setPhotoURL] = useState(profile?.photoURL || "");
+  const { user } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -498,7 +501,7 @@ function ProfileDialog({ uid, profile, onClose }: { uid: string; profile?: Profi
     e.preventDefault();
     setBusy(true);
     try {
-      await updateDoc(doc(db, "profiles", uid), { name: name.trim(), title: title.trim(), bio: bio.trim() });
+      await updateDoc(doc(db, "profiles", uid), { name: name.trim(), title: title.trim(), bio: bio.trim(), photoURL });
       onClose();
     } catch (err) {
       setError(authErrorTR(err));
@@ -509,6 +512,10 @@ function ProfileDialog({ uid, profile, onClose }: { uid: string; profile?: Profi
   return (
     <Dialog title="Profili düzenle" onClose={onClose}>
       <form onSubmit={submit} className="space-y-4">
+        <div className="flex flex-col items-center gap-1">
+          <ImageField value={photoURL} onChange={setPhotoURL} uid={user!.uid} shape="portrait" />
+          <span className="text-xs text-slate-500">Profil fotoğrafı (dikey önerilir)</span>
+        </div>
         <div>
           <label className="label">Ad Soyad</label>
           <input className="input" required value={name} onChange={(e) => setName(e.target.value)} />

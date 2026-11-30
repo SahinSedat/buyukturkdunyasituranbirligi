@@ -35,7 +35,16 @@ export default async function ContactPage() {
               </div>
             </div>
           ))}
-          <SocialLinks social={s.social} className="pt-2" />
+          {Object.values(s.social || {}).some(Boolean) && (
+            <div className="panel-dark gold-border p-5">
+              <div className="mb-4 flex items-center gap-3">
+                <span className="h-px flex-1 bg-gradient-to-r from-transparent to-gold/50" />
+                <span className="font-display text-sm font-bold tracking-[0.3em] text-gold-light">SOSYAL MEDYA</span>
+                <span className="h-px flex-1 bg-gradient-to-l from-transparent to-gold/50" />
+              </div>
+              <SocialLinks social={s.social} variant="cards" className="sm:!grid-cols-2" />
+            </div>
+          )}
         </div>
         <InboxForm kind="contact" />
       </main>

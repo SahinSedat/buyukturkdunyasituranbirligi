@@ -1,10 +1,11 @@
-import { Mail, MapPin, Phone } from "lucide-react";
+import { Mail, MapPin, Phone, Play } from "lucide-react";
 import Link from "next/link";
 import { fmtDate } from "@/lib/format";
+import { articleImage } from "@/lib/youtube";
 import type { Article, Profile, SiteSettings, Social } from "@/lib/types";
 import { SOCIAL_FIELDS } from "@/lib/types";
 import { CookieBanner, CookieSettingsLink } from "./PublicUI";
-import { brandColor, SocialIcon } from "./SocialIcon";
+import { brandBg, SocialIcon } from "./SocialIcon";
 import SiteHeader from "./SiteHeader";
 import { Avatar } from "./ui";
 
@@ -59,11 +60,34 @@ export function SectionTitle({ children, action }: { children: React.ReactNode; 
   );
 }
 
-export function SocialLinks({ social, className = "" }: { social?: Social; className?: string }) {
+/** Renkli, marka logolu sosyal medya butonları. variant="cards" logo + ad ile büyük kartlar gösterir. */
+export function SocialLinks({ social, className = "", variant = "icons", size = 44 }: { social?: Social; className?: string; variant?: "icons" | "cards"; size?: number }) {
   const items = SOCIAL_FIELDS.filter((f) => social?.[f.key]);
   if (!items.length) return null;
+  if (variant === "cards")
+    return (
+      <div className={`grid grid-cols-2 gap-3 sm:grid-cols-3 ${className}`}>
+        {items.map((f) => (
+          <a
+            key={f.key}
+            href={social![f.key]}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-3 transition hover:-translate-y-0.5 hover:border-gold/40 hover:bg-white/[0.07] hover:shadow-[0_10px_30px_-10px_rgba(0,0,0,0.6)]"
+          >
+            <span
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white shadow-lg ring-1 ring-white/15 transition group-hover:scale-110"
+              style={{ background: brandBg(f.key) }}
+            >
+              <SocialIcon name={f.key} className="h-5 w-5" />
+            </span>
+            <span className="truncate text-sm font-medium text-slate-200 group-hover:text-white">{f.label}</span>
+          </a>
+        ))}
+      </div>
+    );
   return (
-    <div className={`flex flex-wrap gap-2.5 ${className}`}>
+    <div className={`flex flex-wrap gap-3 ${className}`}>
       {items.map((f) => (
         <a
           key={f.key}
@@ -72,10 +96,10 @@ export function SocialLinks({ social, className = "" }: { social?: Social; class
           rel="noopener noreferrer"
           title={f.label}
           aria-label={f.label}
-          style={{ "--brand": brandColor(f.key) } as React.CSSProperties}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-300 transition hover:-translate-y-0.5 hover:border-[var(--brand)] hover:text-[var(--brand)]"
+          className="flex items-center justify-center rounded-full text-white shadow-[0_6px_18px_-6px_rgba(0,0,0,0.7)] ring-2 ring-white/10 transition duration-200 hover:-translate-y-1 hover:scale-110 hover:ring-gold/60 hover:shadow-[0_10px_25px_-8px_rgba(201,162,39,0.6)]"
+          style={{ background: brandBg(f.key), width: size, height: size }}
         >
-          <SocialIcon name={f.key} className="h-[18px] w-[18px]" />
+          <SocialIcon name={f.key} className="h-[45%] w-[45%]" />
         </a>
       ))}
     </div>
@@ -115,7 +139,12 @@ export function SiteFooter({ s }: { s: SiteSettings }) {
             </div>
           </div>
           <p className="mt-5 font-script text-2xl text-white">{s.slogan}</p>
-          <SocialLinks social={s.social} className="mt-5" />
+          {Object.values(s.social || {}).some(Boolean) && (
+            <div className="mt-6">
+              <div className="mb-3 font-display text-xs font-bold tracking-[0.3em] text-gold-light">BİZİ TAKİP EDİN</div>
+              <SocialLinks social={s.social} />
+            </div>
+          )}
         </div>
         <div>
           <h3 className="mb-4 font-display text-sm font-bold tracking-widest text-gold-light">BAĞLANTILAR</h3>
@@ -169,12 +198,21 @@ export function SiteFooter({ s }: { s: SiteSettings }) {
   );
 }
 
+export function VideoBadge() {
+  return (
+    <span className="absolute left-1/2 top-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-turk-red/90 text-white shadow-xl ring-4 ring-white/20">
+      <Play className="ml-0.5 h-6 w-6 fill-current" />
+    </span>
+  );
+}
+
 export function ArticleCard({ a, author }: { a: Article; author?: Profile }) {
   return (
     <Link href={`/makale/${a.slug}`} className="panel-dark group flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:border-gold/50">
-      <div className="aspect-[16/9] overflow-hidden bg-navy-800">
+      <div className="relative aspect-[16/9] overflow-hidden bg-navy-800">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {a.coverURL && <img src={a.coverURL} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />}
+        {articleImage(a) && <img src={articleImage(a)} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />}
+        {a.videoURL && <VideoBadge />}
       </div>
       <div className="flex flex-1 flex-col p-5">
         {a.category && <div className="text-xs font-semibold uppercase tracking-wider text-turk-red">{a.category}</div>}
@@ -182,7 +220,10 @@ export function ArticleCard({ a, author }: { a: Article; author?: Profile }) {
         {a.summary && <p className="mt-2 line-clamp-3 text-sm text-slate-400">{a.summary}</p>}
         <div className="mt-auto flex items-center gap-2 pt-4 text-xs text-slate-400">
           <Avatar src={author?.photoURL} name={author?.name} size={26} />
-          <span className="truncate">{author?.name}</span>
+          <span className="min-w-0 truncate">
+            {author?.name}
+            {author?.title && <span className="text-slate-500"> · {author.title}</span>}
+          </span>
           <span>· {fmtDate(a.publishAt)}</span>
         </div>
       </div>

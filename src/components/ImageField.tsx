@@ -10,7 +10,7 @@ type Props = {
   onChange: (url: string) => void;
   uid: string;
   folder?: "uploads" | "site";
-  shape?: "wide" | "round" | "square";
+  shape?: "wide" | "round" | "square" | "portrait";
   label?: string;
 };
 
@@ -38,6 +38,7 @@ export default function ImageField({ value, onChange, uid, folder = "uploads", s
     wide: "aspect-[16/9] w-full rounded-xl",
     round: "h-28 w-28 rounded-full",
     square: "h-24 w-24 rounded-xl",
+    portrait: "aspect-[3/4] w-36 rounded-xl",
   }[shape];
 
   return (
@@ -60,7 +61,7 @@ export default function ImageField({ value, onChange, uid, folder = "uploads", s
         ) : (
           <div className="flex flex-col items-center gap-1 px-3 text-center text-sm text-slate-500">
             <ImagePlus className="h-6 w-6" />
-            {shape === "wide" && <span>{label}</span>}
+            {(shape === "wide" || shape === "portrait") && <span className="text-xs">{shape === "portrait" ? "Fotoğraf yükleyin" : label}</span>}
           </div>
         )}
         {busy && (

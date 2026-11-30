@@ -8,6 +8,7 @@ import AuthCard from "@/components/AuthCard";
 import { Notice } from "@/components/ui";
 import { authErrorTR, useAuth } from "@/lib/auth";
 import { auth } from "@/lib/client";
+import PasswordInput from "@/components/PasswordInput";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -59,7 +60,7 @@ export default function LoginPage() {
         </div>
         <div>
           <label className="label">Şifre</label>
-          <input className="input" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+          <PasswordInput className="input" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
         {error && <Notice kind="error">{error}</Notice>}
         {info && <Notice kind="success">{info}</Notice>}

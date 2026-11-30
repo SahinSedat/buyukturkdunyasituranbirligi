@@ -8,6 +8,7 @@ import { Notice } from "@/components/ui";
 import { authErrorTR, bootstrapFounder, useAuth } from "@/lib/auth";
 import { auth } from "@/lib/client";
 import { FOUNDER_EMAIL } from "@/lib/firebase";
+import PasswordInput from "@/components/PasswordInput";
 
 /** Sadece bir kez: dernek başkanının (kurucu yönetici) hesabını oluşturur. */
 export default function SetupPage() {
@@ -66,7 +67,7 @@ export default function SetupPage() {
         </div>
         <div>
           <label className="label">Şifre</label>
-          <input className="input" type="password" minLength={6} required value={password} onChange={(e) => setPassword(e.target.value)} />
+          <PasswordInput className="input" minLength={6} required value={password} onChange={(e) => setPassword(e.target.value)} />
           <p className="hint">En az 6 karakter.</p>
         </div>
         {error && <Notice kind="error">{error}</Notice>}

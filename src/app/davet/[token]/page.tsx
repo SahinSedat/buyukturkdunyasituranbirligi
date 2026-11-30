@@ -10,6 +10,7 @@ import { authErrorTR } from "@/lib/auth";
 import { auth } from "@/lib/client";
 import { db } from "@/lib/firebase";
 import type { Invite } from "@/lib/types";
+import PasswordInput from "@/components/PasswordInput";
 
 export default function InvitePage() {
   const { token } = useParams<{ token: string }>();
@@ -109,11 +110,11 @@ export default function InvitePage() {
         </div>
         <div>
           <label className="label">Şifre</label>
-          <input className="input" type="password" minLength={6} required value={password} onChange={(e) => setPassword(e.target.value)} />
+          <PasswordInput className="input" minLength={6} required value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
         <div>
           <label className="label">Şifre (tekrar)</label>
-          <input className="input" type="password" minLength={6} required value={password2} onChange={(e) => setPassword2(e.target.value)} />
+          <PasswordInput className="input" minLength={6} required value={password2} onChange={(e) => setPassword2(e.target.value)} />
         </div>
         {error && <Notice kind="error">{error}</Notice>}
         <button className="btn-primary w-full" disabled={busy}>

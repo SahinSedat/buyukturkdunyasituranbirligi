@@ -25,9 +25,19 @@ export function SocialIcon({ name, className = "h-4 w-4" }: { name: keyof Social
   return <Globe className={className} />;
 }
 
-/** Üzerine gelince markanın kendi rengi */
-export function brandColor(name: keyof Social): string {
-  if (name === "linkedin") return "#0A66C2";
-  const hex = BRANDS[name]?.hex;
-  return !hex || hex === "000000" ? "#ffffff" : `#${hex}`;
+/** Markanın kendi rengi (arka plan) */
+export function brandBg(name: keyof Social): string {
+  switch (name) {
+    case "instagram":
+      return "radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285AEB 90%)";
+    case "linkedin":
+      return "#0A66C2";
+    case "x":
+    case "tiktok":
+      return "linear-gradient(135deg, #1a1a1a, #000)";
+    case "web":
+      return "linear-gradient(135deg, #e6c65c, #b8891a)";
+    default:
+      return `#${BRANDS[name]?.hex || "334155"}`;
+  }
 }

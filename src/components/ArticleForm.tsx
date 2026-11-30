@@ -15,6 +15,7 @@ import type { Article, ArticleStatus } from "@/lib/types";
 import { useProfiles } from "./hooks";
 import ImageField from "./ImageField";
 import RichEditor from "./RichEditor";
+import { youtubeEmbed, youtubeId } from "@/lib/youtube";
 import { Notice, Spinner, StatusBadge } from "./ui";
 
 type Form = {
@@ -22,6 +23,8 @@ type Form = {
   slug: string;
   summary: string;
   coverURL: string;
+  videoURL: string;
+  videoCaption: string;
   content: string;
   category: string;
   tags: string[];
@@ -32,7 +35,7 @@ type Form = {
 };
 
 const empty = (uid: string): Form => ({
-  title: "", slug: "", summary: "", coverURL: "", content: "", category: "", tags: [],
+  title: "", slug: "", summary: "", coverURL: "", videoURL: "", videoCaption: "", content: "", category: "", tags: [],
   seoTitle: "", seoDescription: "", publishAt: "", authorId: uid,
 });
 
@@ -71,6 +74,8 @@ export default function ArticleForm({ articleId }: { articleId?: string }) {
           slug: a.slug || "",
           summary: a.summary || "",
           coverURL: a.coverURL || "",
+          videoURL: a.videoURL || "",
+          videoCaption: a.videoCaption || "",
           content: a.content || "",
           category: a.category || "",
           tags: a.tags || [],
@@ -129,6 +134,8 @@ export default function ArticleForm({ articleId }: { articleId?: string }) {
         slug,
         summary: f.summary.trim(),
         coverURL: f.coverURL,
+        videoURL: youtubeId(f.videoURL) ? f.videoURL.trim() : "",
+        videoCaption: youtubeId(f.videoURL) ? f.videoCaption.trim() : "",
         content: cleanHtml(f.content),
         category: f.category,
         tags: f.tags,
@@ -302,8 +309,46 @@ export default function ArticleForm({ articleId }: { articleId?: string }) {
             </div>
           </div>
 
+          <div className="card space-y-4 p-5">
+            <div>
+              <h3 className="font-semibold text-slate-900">Manşet videosu (YouTube)</h3>
+              <p className="hint">İsteğe bağlı. Eklerseniz makalenin en üstünde video oynatıcı görünür.</p>
+            </div>
+            <input
+              className="input"
+              placeholder="https://www.youtube.com/watch?v=..."
+              value={f.videoURL}
+              onChange={(e) => set("videoURL", e.target.value)}
+            />
+            {f.videoURL.trim() && !youtubeId(f.videoURL) && <p className="text-xs text-red-600">Geçerli bir YouTube bağlantısı değil.</p>}
+            {youtubeId(f.videoURL) && (
+              <>
+                <div className="aspect-video overflow-hidden rounded-xl bg-slate-900">
+                  <iframe
+                    src={youtubeEmbed(youtubeId(f.videoURL)!)}
+                    title="Video önizleme"
+                    className="h-full w-full"
+                    allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                </div>
+                <div>
+                  <label className="label">Video açıklaması</label>
+                  <textarea
+                    className="input min-h-[70px]"
+                    maxLength={300}
+                    placeholder="Videonun altında görünecek kısa açıklama"
+                    value={f.videoCaption}
+                    onChange={(e) => set("videoCaption", e.target.value)}
+                  />
+                </div>
+              </>
+            )}
+          </div>
+
           <div className="card space-y-2 p-5">
-            <h3 className="font-semibold text-slate-900">Kapak görseli</h3>
+            <h3 className="font-semibold text-slate-900">Kapak fotoğrafı</h3>
+            <p className="hint">{youtubeId(f.videoURL) ? "Video varken isteğe bağlı: boş bırakılırsa listelerde videonun kapağı kullanılır." : "Makale listelerinde ve sayfanın üstünde görünür."}</p>
             <ImageField value={f.coverURL} onChange={(v) => set("coverURL", v)} uid={uid} />
           </div>
 

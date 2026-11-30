@@ -40,6 +40,9 @@ export interface Article {
   slug: string;
   summary: string;
   coverURL: string;
+  /** Manşet YouTube videosu (isteğe bağlı) */
+  videoURL?: string;
+  videoCaption?: string;
   content: string;
   category: string;
   tags: string[];
