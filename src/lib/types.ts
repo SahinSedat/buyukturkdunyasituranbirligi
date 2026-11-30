@@ -263,7 +263,7 @@ export interface SitePage {
 }
 
 export const DEFAULT_SETTINGS: SiteSettings = {
-  officialName: "Türk İslam Dünyası Turan Keneşi Sosyal Yardımlaşma ve Dayanışma Derneği",
+  officialName: "Türk İslam Dünyası Turan Kengeşi Sosyal Yardımlaşma ve Dayanışma Derneği",
   presidentName: "Adnan Şimşek",
   entryFee: "25 TL",
   annualFee: "25 TL",

@@ -11,7 +11,7 @@ import { getSettings } from "@/lib/public";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Derneğimiz",
-  description: "Türk İslam Dünyası Turan Keneşi Sosyal Yardımlaşma ve Dayanışma Derneği: amacımız, vizyonumuz, çalışma alanlarımız ve dernek yönetimimiz.",
+  description: "Türk İslam Dünyası Turan Kengeşi Sosyal Yardımlaşma ve Dayanışma Derneği: amacımız, vizyonumuz, çalışma alanlarımız ve dernek yönetimimiz.",
   alternates: { canonical: "/dernegimiz" },
 };
 
