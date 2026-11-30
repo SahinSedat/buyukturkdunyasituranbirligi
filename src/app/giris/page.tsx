@@ -1,7 +1,8 @@
 "use client";
 
 import { getRedirectResult, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from "firebase/auth";
-import { ChevronDown, Loader2, ShieldAlert } from "lucide-react";
+import { deleteDoc, doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
+import { ChevronDown, Clock, Loader2, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -10,6 +11,7 @@ import PasswordInput from "@/components/PasswordInput";
 import { Notice } from "@/components/ui";
 import { authErrorTR, signInWithGoogle, useAuth } from "@/lib/auth";
 import { auth } from "@/lib/client";
+import { db } from "@/lib/firebase";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -73,31 +75,11 @@ export default function LoginPage() {
     }
   }
 
-  // Giriş yaptı ama yayın ekibinde değil
+  // Giriş yaptı ama panel yetkisi yok: admin onayı bekleniyor
   if (!loading && user && !isStaff && !next) {
     return (
       <AuthCard title="Editör Girişi">
-        <div className="space-y-4">
-          <div className="flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-            <ShieldAlert className="h-5 w-5 shrink-0" />
-            <div>
-              <strong>{user.email}</strong> hesabı yayın ekibinde kayıtlı değil
-              {account && !account.active ? " (hesabınız pasif durumda)" : ""}. Panel erişimi için dernek yöneticisinden sizi
-              <em> Yayın Ekibi</em> bölümüne bu Gmail adresiyle eklemesini isteyin.
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button className="btn-primary" onClick={() => signOut(auth)}>
-              Başka hesapla giriş yap
-            </button>
-            <Link href="/hesabim" className="btn-outline">
-              Dernek üyelik işlemlerim
-            </Link>
-            <Link href="/" className="btn-ghost">
-              Siteye dön
-            </Link>
-          </div>
-        </div>
+        <PendingApproval email={user.email || ""} passive={!!account && !account.active} />
       </AuthCard>
     );
   }
@@ -115,7 +97,7 @@ export default function LoginPage() {
   return (
     <AuthCard
       title={next ? "Giriş yapın" : "Editör Girişi"}
-      desc={next ? "Devam etmek için Google hesabınızla giriş yapın." : "Yöneticiler ve editörler Gmail hesaplarıyla giriş yapar."}
+      desc={next ? "Devam etmek için Google hesabınızla giriş yapın." : "Yöneticiler ve editörler Google (Gmail) hesaplarıyla giriş yapar veya kayıt olur."}
     >
       <div className="space-y-4">
         <button
@@ -125,8 +107,17 @@ export default function LoginPage() {
           className="flex w-full items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white px-4 py-3 text-[15px] font-medium text-slate-800 shadow-sm transition hover:bg-slate-50 hover:shadow disabled:opacity-60"
         >
           {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <GoogleLogo />}
-          Google ile giriş yap
+          Google ile giriş yap / kayıt ol
         </button>
+
+        {!next && (
+          <div className="flex gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            <ShieldAlert className="h-5 w-5 shrink-0" />
+            <span>
+              İlk kez giriş yapıyorsanız hesabınız oluşturulur ve <strong>yönetim paneli, yönetici onayından sonra açılacaktır.</strong>
+            </span>
+          </div>
+        )}
 
         {error && <Notice kind="error">{error}</Notice>}
         {info && <Notice kind="success">{info}</Notice>}
@@ -156,9 +147,6 @@ export default function LoginPage() {
           )}
         </div>
 
-        <p className="text-xs text-slate-500">
-          Panel hesabınız yoksa dernek yöneticisinin sizi Gmail adresinizle <em>Yayın Ekibi</em>&apos;ne eklemesi yeterli; ilk Google girişinizde paneliniz otomatik açılır.
-        </p>
       </div>
 
       {process.env.NEXT_PUBLIC_DEMO === "1" && (
@@ -178,5 +166,74 @@ function GoogleLogo() {
       <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
       <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
     </svg>
+  );
+}
+
+/** Panel yetkisi olmayan kullanıcı: editörlük başvurusu otomatik oluşturulur, admin onayı beklenir. */
+function PendingApproval({ email, passive }: { email: string; passive: boolean }) {
+  const { user } = useAuth();
+  const [status, setStatus] = useState<"loading" | "pending" | "rejected" | "error">("loading");
+
+  useEffect(() => {
+    if (!user || passive) return;
+    const ref = doc(db, "staffRequests", user.uid);
+    return onSnapshot(
+      ref,
+      (s) => {
+        if (s.exists()) return setStatus(s.data().status === "rejected" ? "rejected" : "pending");
+        setDoc(ref, {
+          uid: user.uid,
+          email: (user.email || "").toLowerCase(),
+          name: user.displayName || "",
+          photoURL: user.photoURL || "",
+          status: "pending",
+          createdAt: serverTimestamp(),
+        }).catch(() => setStatus("error"));
+      },
+      () => setStatus("error"),
+    );
+  }, [user, passive]);
+
+  async function reapply() {
+    if (!user) return;
+    await deleteDoc(doc(db, "staffRequests", user.uid)).catch(() => {});
+  }
+
+  return (
+    <div className="space-y-4">
+      {passive ? (
+        <Notice kind="warn">Hesabınız yönetim tarafından pasif hale getirildi. Bilgi için dernek yönetimiyle iletişime geçin.</Notice>
+      ) : status === "rejected" ? (
+        <div className="flex gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
+          <ShieldAlert className="h-5 w-5 shrink-0" />
+          <div>
+            <strong>{email}</strong> için yapılan editörlük başvurusu yönetici tarafından onaylanmadı.
+            <button onClick={reapply} className="mt-2 block font-medium underline">
+              Yeniden başvur
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          {status === "loading" ? <Loader2 className="h-5 w-5 shrink-0 animate-spin" /> : <Clock className="h-5 w-5 shrink-0" />}
+          <div>
+            <div className="font-semibold">Hesabınız oluşturuldu — yönetici onayı bekleniyor</div>
+            <p className="mt-1">
+              <strong>{email}</strong> hesabıyla başvurunuz alındı. <strong>Yönetim paneli, yönetici onayından sonra açılacaktır.</strong> Yönetici rolünüzü
+              (editör veya yönetici) belirleyip onayladığında bu sayfa kendiliğinden panele geçer.
+            </p>
+            {status === "error" && <p className="mt-2 text-red-700">Başvuru kaydedilemedi, sayfayı yenileyip tekrar deneyin.</p>}
+          </div>
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <button className="btn-outline" onClick={() => signOut(auth)}>
+          Başka hesapla giriş yap
+        </button>
+        <Link href="/" className="btn-ghost">
+          Siteye dön
+        </Link>
+      </div>
+    </div>
   );
 }

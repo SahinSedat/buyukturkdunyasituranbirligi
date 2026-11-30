@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where,
+  collection, deleteDoc, doc, getDoc, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where, writeBatch,
 } from "firebase/firestore";
 import { Check, Copy, KeyRound, MoreHorizontal, Pencil, Plus, ShieldCheck, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -30,6 +30,7 @@ function Team() {
   const [members, setMembers] = useState<Member[] | null>(null);
   const [invites, setInvites] = useState<Invite[]>([]);
   const [creds, setCreds] = useState<Record<string, string>>({});
+  const [requests, setRequests] = useState<StaffRequest[]>([]);
   const [showInvite, setShowInvite] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
@@ -55,6 +56,16 @@ function Team() {
       onSnapshot(
         collection(db, "staffCredentials"),
         (s) => setCreds(Object.fromEntries(s.docs.map((d) => [d.id, String(d.data().password || "")]))),
+        () => {},
+      ),
+    [],
+  );
+
+  useEffect(
+    () =>
+      onSnapshot(
+        query(collection(db, "staffRequests"), where("status", "==", "pending")),
+        (s) => setRequests(s.docs.map((d) => ({ ...(d.data() as StaffRequest), id: d.id }))),
         () => {},
       ),
     [],
@@ -105,6 +116,21 @@ function Team() {
         <div className="mb-4">
           <Notice kind="error">{error}</Notice>
         </div>
+      )}
+
+      {requests.length > 0 && (
+        <section className="mb-8">
+          <h2 className="mb-1 flex items-center gap-2 font-semibold text-slate-900">
+            <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-amber-500 px-1.5 text-xs text-white">{requests.length}</span>
+            Onay bekleyen başvurular
+          </h2>
+          <p className="mb-3 text-sm text-slate-500">Google ile kayıt olan bu kişiler, siz rolünü seçip onaylayana kadar panele giremez.</p>
+          <div className="card divide-y divide-slate-100 border-amber-300">
+            {requests.map((r) => (
+              <RequestRow key={r.id} req={r} onError={setError} />
+            ))}
+          </div>
+        </section>
       )}
 
       <div className="card divide-y divide-slate-100">
@@ -199,6 +225,77 @@ function Team() {
       {editing && (
         <ProfileDialog uid={editing} profile={profiles[editing]} onClose={() => setEditing(null)} />
       )}
+    </div>
+  );
+}
+
+type StaffRequest = { id: string; uid: string; email: string; name: string; photoURL: string; status: string; createdAt?: unknown };
+
+function RequestRow({ req, onError }: { req: StaffRequest; onError: (s: string) => void }) {
+  const { user } = useAuth();
+  const [role, setRole] = useState<Role>("editor");
+  const [busy, setBusy] = useState(false);
+
+  async function approve() {
+    if (role === "admin" && !confirm(`${req.name || req.email} tam yetkili YÖNETİCİ olarak onaylansın mı?`)) return;
+    setBusy(true);
+    onError("");
+    try {
+      const prof = await getDoc(doc(db, "profiles", req.uid));
+      const b = writeBatch(db);
+      b.set(doc(db, "users", req.uid), {
+        role,
+        active: true,
+        trusted: role === "admin",
+        email: (req.email || "").toLowerCase(),
+        createdBy: user!.uid,
+        createdAt: serverTimestamp(),
+      });
+      if (!prof.exists()) {
+        b.set(doc(db, "profiles", req.uid), { name: req.name || "", title: "", bio: "", photoURL: req.photoURL || "", social: {} });
+      }
+      b.delete(doc(db, "staffRequests", req.id));
+      await b.commit();
+    } catch (e) {
+      onError(authErrorTR(e));
+      setBusy(false);
+    }
+  }
+
+  async function reject() {
+    if (!confirm(`${req.name || req.email} başvurusu reddedilsin mi? Kişi panele giremez.`)) return;
+    setBusy(true);
+    try {
+      await updateDoc(doc(db, "staffRequests", req.id), { status: "rejected" });
+    } catch (e) {
+      onError(authErrorTR(e));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-3 bg-amber-50/40 px-4 py-4 sm:flex-row sm:items-center sm:px-5">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <Avatar src={req.photoURL} name={req.name || req.email} size={44} />
+        <div className="min-w-0">
+          <div className="font-medium text-slate-900">{req.name || "(isimsiz)"}</div>
+          <div className="truncate text-xs text-slate-500">
+            {req.email} · {fmtDate(req.createdAt, true)}
+          </div>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <select className="input w-auto py-2" value={role} onChange={(e) => setRole(e.target.value as Role)} disabled={busy}>
+          <option value="editor">Editör</option>
+          <option value="admin">Yönetici</option>
+        </select>
+        <button className="btn-primary" disabled={busy} onClick={approve}>
+          <Check className="h-4 w-4" /> Onayla
+        </button>
+        <button className="btn-danger" disabled={busy} onClick={reject}>
+          Reddet
+        </button>
+      </div>
     </div>
   );
 }

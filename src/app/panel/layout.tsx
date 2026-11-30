@@ -36,8 +36,8 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
 
   useEffect(() => {
     if (!loading && !user) router.replace("/giris");
-    // Ekip üyesi olmayanlar (site üyeleri) kendi hesap sayfalarına
-    else if (!loading && user && !account) router.replace("/hesabim");
+    // Panel hesabı olmayanlar giriş sayfasındaki "admin onayı bekleniyor" ekranına
+    else if (!loading && user && !account) router.replace("/giris");
   }, [loading, user, account, router]);
 
   useEffect(() => setOpen(false), [pathname]);
@@ -52,7 +52,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
           <Notice kind="warn">
             {account
               ? "Hesabınız dernek yönetimi tarafından pasif hale getirildi. Bilgi için yönetimle iletişime geçin."
-              : "Bu hesaba panel erişimi tanımlı değil. Editörler yalnızca yöneticinin gönderdiği davet bağlantısıyla kayıt olabilir."}
+              : "Bu hesaba panel erişimi tanımlı değil. Panel, yönetici onayından sonra açılacaktır."}
           </Notice>
           <button className="btn-outline w-full" onClick={() => signOut(auth)}>
             Çıkış yap

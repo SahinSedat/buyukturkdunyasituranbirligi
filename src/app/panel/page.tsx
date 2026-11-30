@@ -1,7 +1,7 @@
 "use client";
 
 import { collection, onSnapshot, query, where } from "firebase/firestore";
-import { ArrowRight, BadgeCheck, CheckCircle2, Clock, FileText, Inbox, PenLine, Plus, Wallet } from "lucide-react";
+import { ArrowRight, BadgeCheck, CheckCircle2, Clock, FileText, Inbox, PenLine, Plus, UserCheck, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
 import Link from "next/link";
@@ -149,13 +149,15 @@ function AdminTodo() {
   const apps = useCount("members", "status", "pending");
   const pays = useCount("payments", "status", "pending");
   const msgs = useCount("inbox", "read", false);
+  const staff = useCount("staffRequests", "status", "pending");
   const items = [
+    { n: staff, label: "editör başvurusu onay bekliyor", href: "/panel/ekip", icon: UserCheck },
     { n: apps, label: "üyelik başvurusu", href: "/panel/uyeler", icon: BadgeCheck },
     { n: pays, label: "dekont onay bekliyor", href: "/panel/odemeler", icon: Wallet },
     { n: msgs, label: "okunmamış mesaj", href: "/panel/gelen-kutusu", icon: Inbox },
   ];
   return (
-    <div className="grid gap-3 sm:grid-cols-3">
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {items.map((i) => (
         <Link key={i.href} href={i.href} className={`card flex items-center gap-3 p-4 transition hover:border-brand ${i.n ? "border-amber-300 bg-amber-50/40" : ""}`}>
           <i.icon className={`h-5 w-5 ${i.n ? "text-amber-600" : "text-slate-400"}`} />
