@@ -14,9 +14,9 @@ export function validTC(tc: string): boolean {
   return d.slice(0, 10).reduce((a, b) => a + b, 0) % 10 === d[10];
 }
 
-/** Üyelik sorgulama anahtarı: üye no + T.C. bilinmeden kayıt bulunamaz. */
-export async function verifyKey(memberNo: number | string, tc: string): Promise<string> {
-  const data = new TextEncoder().encode(`${String(memberNo).trim()}|${tc.trim()}`);
+/** Üyelik sorgulama anahtarı: T.C. bilinmeden kayıt bulunamaz (liste kapalı, yalnız hash ile okunur). */
+export async function verifyKey(tc: string): Promise<string> {
+  const data = new TextEncoder().encode(`tk|${tc.trim()}`);
   const h = await crypto.subtle.digest("SHA-256", data);
   return Array.from(new Uint8Array(h))
     .map((b) => b.toString(16).padStart(2, "0"))
@@ -34,7 +34,7 @@ export function maskName(name: string): string {
 /** Admin: herkese açık sorgulama kaydını üyenin güncel durumuna göre yazar/siler. Yeni verifyId döner. */
 export async function syncVerify(m: Member): Promise<string> {
   const tc = m.form?.tc;
-  const next = m.memberNo && tc ? await verifyKey(m.memberNo, tc) : "";
+  const next = m.memberNo && tc ? await verifyKey(tc) : "";
   if (m.verifyId && m.verifyId !== next) await deleteDoc(doc(db, "memberVerify", m.verifyId)).catch(() => {});
   if (next) {
     await setDoc(doc(db, "memberVerify", next), {

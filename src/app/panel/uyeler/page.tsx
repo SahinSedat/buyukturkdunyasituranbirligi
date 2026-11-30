@@ -3,13 +3,13 @@
 import clsx from "clsx";
 import { addDoc, collection, deleteDoc, doc, getDocs, onSnapshot, query, serverTimestamp, updateDoc, where } from "firebase/firestore";
 import { Download, ExternalLink, FileText, Plus, Search, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import AdminOnly from "@/components/AdminOnly";
 import { Badge, Empty, Notice, PageHeader, Spinner } from "@/components/ui";
 import { authErrorTR } from "@/lib/auth";
 import { db } from "@/lib/firebase";
 import { fmtDate, toDate } from "@/lib/format";
-import { BLOOD_GROUPS, EDUCATION, nextMemberNo, syncVerify, validTC } from "@/lib/membership";
+import { BLOOD_GROUPS, EDUCATION, nextMemberNo, syncVerify, validTC, verifyKey } from "@/lib/membership";
 import { ASSOC_STATUS_LABEL, EMPTY_MEMBER_FORM, type AssocStatus, type Member, type MemberForm } from "@/lib/types";
 import { fileUrl } from "@/lib/upload";
 
@@ -52,6 +52,21 @@ function Members() {
       }),
     [],
   );
+
+  // Sorgulama anahtarı TC'ye geçti: eski kayıtları bir kez yeni anahtara taşı
+  const migrated = useRef(false);
+  useEffect(() => {
+    if (!members || migrated.current) return;
+    migrated.current = true;
+    (async () => {
+      for (const m of members) {
+        if (!m.memberNo || !m.form?.tc) continue;
+        if (m.verifyId === (await verifyKey(m.form.tc))) continue;
+        const verifyId = await syncVerify(m).catch(() => null);
+        if (verifyId) await updateDoc(doc(db, "members", m.id), { verifyId }).catch(() => {});
+      }
+    })();
+  }, [members]);
 
   const filtered = useMemo(() => {
     const t = q.trim().toLocaleLowerCase("tr-TR");

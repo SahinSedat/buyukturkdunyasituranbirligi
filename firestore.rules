@@ -37,7 +37,8 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if (signedIn() && request.auth.uid == uid) || admin();
       allow create: if signedIn() && request.auth.uid == uid
-        && ((founder() && request.resource.data.role == 'admin') || validInvite());
+        && ((founder() && request.resource.data.role == 'admin') || validInvite())
+        || admin();
       // Admin kendi hesabını kilitleyemesin / rolünü düşüremesin
       allow update, delete: if admin() && uid != request.auth.uid;
     }
@@ -48,9 +49,19 @@ service cloud.firestore {
         return request.resource.data.keys().hasOnly(['name', 'title', 'bio', 'photoURL', 'social']);
       }
       allow read: if true;
-      allow create: if signedIn() && request.auth.uid == uid && existsAfter(userPath(uid)) && okFields();
+      allow create: if okFields() && ((signedIn() && request.auth.uid == uid && existsAfter(userPath(uid))) || admin());
       allow update: if okFields() && ((signedIn() && request.auth.uid == uid && staff()) || admin());
       allow delete: if admin();
+    }
+
+    // Admin'in oluşturduğu ekip hesaplarının şifreleri: sadece admin görür.
+    // Kişi kendi şifresini değiştirince kayıt güncellenebilsin diye yalnız 'password' alanını değiştirebilir.
+    match /staffCredentials/{uid} {
+      allow read, create, delete: if admin();
+      allow update: if admin() || (
+        signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['password', 'updatedAt'])
+      );
     }
 
     // Davetler: bağlantıdaki gizli kimlik (doc id) ile okunur
@@ -134,7 +145,7 @@ service cloud.firestore {
       allow delete: if admin();
     }
 
-    // Üyelik sorgulama: belge kimliği = sha256(üyeNo|TC). Listeleme kapalı.
+    // Üyelik sorgulama: belge kimliği = sha256(tk|TC). Listeleme kapalı.
     match /memberVerify/{key} {
       allow get: if true;
       allow list: if false;

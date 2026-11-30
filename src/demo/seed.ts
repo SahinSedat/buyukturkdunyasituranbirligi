@@ -33,7 +33,7 @@ export function seed() {
   });
 
   return {
-    version: 4,
+    version: 5,
     auth: {
       "demo-admin": { uid: "demo-admin", email: "admin@turankengesi.org", password: "demo1234" },
       "demo-ahmet": { uid: "demo-ahmet", email: "ahmet@turankengesi.org", password: "demo1234" },
@@ -77,7 +77,7 @@ export function seed() {
           uid: "demo-uye", email: "uye@turankengesi.org", name: "Kerem Aslan", phone: "0555 000 00 00",
           status: "approved", source: "online", memberNo: 1, decisionNo: "2026/14", decisionDate: "15.11.2026",
           form: { tc: "10000000146", parents: "Ali - Fatma", birthPlaceDate: "Konya, 12.03.1988", job: "Öğretmen", education: "Lisans", blood: "A Rh+", homeAddress: "Selçuklu, Konya", workAddress: "" },
-          appliedAt: ts("2026-11-10T10:00:00"), approvedAt: ts("2026-11-15T10:00:00"), createdAt: ts("2026-11-10T09:00:00"), verifyId: "608604e2446cb9a613bac468997e15f130b37ef196d4510c7bda98a8fb31c9c7",
+          appliedAt: ts("2026-11-10T10:00:00"), approvedAt: ts("2026-11-15T10:00:00"), createdAt: ts("2026-11-10T09:00:00"), verifyId: "d7b77830aa7e2a565c81eb61f90706f961e32076f979c7523b13a97cafee7a03",
         },
         "demo-basvuru": {
           uid: "demo-basvuru", email: "basvuru@turankengesi.org", name: "Zeynep Arslan", phone: "0532 000 00 00",
@@ -92,7 +92,7 @@ export function seed() {
         },
       },
       memberVerify: {
-        "608604e2446cb9a613bac468997e15f130b37ef196d4510c7bda98a8fb31c9c7": { memberNo: 1, name: "K**** A****", status: "approved", since: "15.11.2026" },
+        "d7b77830aa7e2a565c81eb61f90706f961e32076f979c7523b13a97cafee7a03": { memberNo: 1, name: "K**** A****", status: "approved", since: "15.11.2026" },
       },
       payments: {
         p1: { kind: "dues", uid: "demo-uye", name: "Kerem Aslan", email: "uye@turankengesi.org", phone: "0555 000 00 00", amount: 600, period: "2026", note: "", filePath: "demo/dekont.pdf", fileName: "dekont.pdf", status: "pending", createdAt: ts("2026-11-26T14:00:00") },

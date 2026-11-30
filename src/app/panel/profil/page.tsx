@@ -1,7 +1,7 @@
 "use client";
 
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "firebase/auth";
-import { doc, updateDoc } from "firebase/firestore";
+import { doc, serverTimestamp, updateDoc } from "firebase/firestore";
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -160,6 +160,8 @@ function PasswordCard() {
     try {
       await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, current));
       await updatePassword(u, next);
+      // Admin'in gördüğü şifre kaydı varsa güncel tut
+      await updateDoc(doc(db, "staffCredentials", u.uid), { password: next, updatedAt: serverTimestamp() }).catch(() => {});
       setCurrent("");
       setNext("");
       setNext2("");
