@@ -82,7 +82,8 @@ export const getProfiles = (uids: string[]) =>
 export const getAllProfiles = () =>
   safe(async () => {
     const snap = await getDocs(collection(db, "profiles"));
-    return snap.docs.map((d) => ({ ...(d.data() as Profile), id: d.id }));
+    // Ekipten çıkarılan/pasif yapılanlar ve profilini gizleyenler listelenmez
+    return snap.docs.map((d) => ({ ...(d.data() as Profile), id: d.id })).filter((p) => p.listed !== false && p.showOnSite !== false);
   }, [] as (Profile & { id: string })[]);
 
 export const getEvents =(upcomingOnly = false) =>

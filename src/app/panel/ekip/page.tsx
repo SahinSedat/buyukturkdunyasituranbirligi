@@ -77,6 +77,7 @@ function Team() {
     if (isProtected(members?.find((m) => m.id === id)?.email)) return setError("Bu hesap korumalıdır, değiştirilemez.");
     try {
       await updateDoc(doc(db, "users", id), data);
+      if (typeof data.active === "boolean") await updateDoc(doc(db, "profiles", id), { listed: data.active }).catch(() => {});
     } catch (e) {
       setError(authErrorTR(e));
     }
@@ -89,6 +90,8 @@ function Team() {
     if (!confirm(`${name} ekipten çıkarılsın mı? Panel erişimi kapanır; yazdığı makaleler sitede kalır.`)) return;
     try {
       await deleteDoc(doc(db, "users", m.id));
+      // Sitedeki "Yazarlarımız ve Yönetimimiz" listesinden kaldır (makaleleri sitede kalır)
+      await updateDoc(doc(db, "profiles", m.id), { listed: false }).catch(() => {});
       await deleteDoc(doc(db, "staffCredentials", m.id)).catch(() => {});
     } catch (e) {
       setError(authErrorTR(e));
@@ -264,7 +267,9 @@ function RequestRow({ req, onError }: { req: StaffRequest; onError: (s: string) 
         createdAt: serverTimestamp(),
       });
       if (!prof.exists()) {
-        b.set(doc(db, "profiles", req.uid), { name: req.name || "", title: "", bio: "", photoURL: req.photoURL || "", social: {} });
+        b.set(doc(db, "profiles", req.uid), { name: req.name || "", title: "", bio: "", photoURL: req.photoURL || "", social: {}, listed: true, showOnSite: true });
+      } else {
+        b.update(doc(db, "profiles", req.uid), { listed: true });
       }
       b.delete(doc(db, "staffRequests", req.id));
       await b.commit();
@@ -510,6 +515,7 @@ function ProfileDialog({ uid, profile, onClose }: { uid: string; profile?: Profi
   const [title, setTitle] = useState(profile?.title || "");
   const [bio, setBio] = useState(profile?.bio || "");
   const [photoURL, setPhotoURL] = useState(profile?.photoURL || "");
+  const [showOnSite, setShowOnSite] = useState(profile?.showOnSite !== false);
   const { user } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -518,7 +524,7 @@ function ProfileDialog({ uid, profile, onClose }: { uid: string; profile?: Profi
     e.preventDefault();
     setBusy(true);
     try {
-      await updateDoc(doc(db, "profiles", uid), { name: name.trim(), title: title.trim(), bio: bio.trim(), photoURL });
+      await updateDoc(doc(db, "profiles", uid), { name: name.trim(), title: title.trim(), bio: bio.trim(), photoURL, showOnSite });
       onClose();
     } catch (err) {
       setError(authErrorTR(err));
@@ -545,6 +551,10 @@ function ProfileDialog({ uid, profile, onClose }: { uid: string; profile?: Profi
           <label className="label">Kısa biyografi</label>
           <textarea className="input min-h-[100px]" value={bio} onChange={(e) => setBio(e.target.value)} />
         </div>
+        <label className="flex items-center gap-2 text-sm text-slate-700">
+          <input type="checkbox" checked={showOnSite} onChange={(e) => setShowOnSite(e.target.checked)} />
+          Sitede “Yazarlarımız ve Yönetimimiz” bölümünde görünsün
+        </label>
         {error && <Notice kind="error">{error}</Notice>}
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-outline" onClick={onClose}>

@@ -65,11 +65,16 @@ service cloud.firestore {
     // Herkese açık yazar profilleri (e-posta burada TUTULMAZ)
     match /profiles/{uid} {
       function okFields() {
-        return request.resource.data.keys().hasOnly(['name', 'title', 'bio', 'photoURL', 'social']);
+        return request.resource.data.keys().hasOnly(['name', 'title', 'bio', 'photoURL', 'social', 'showOnSite', 'listed']);
       }
       allow read: if true;
       allow create: if okFields() && ((signedIn() && request.auth.uid == uid && existsAfter(userPath(uid))) || admin());
-      allow update: if okFields() && ((signedIn() && request.auth.uid == uid && staff()) || admin());
+      // Kişi "listed" alanını sadece true yapabilir (aktif ekip üyesi zaten listelenir); false yapmak admin işidir
+      allow update: if okFields() && (
+        admin()
+        || (signedIn() && request.auth.uid == uid && staff()
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['listed']) || request.resource.data.listed == true))
+      );
       allow delete: if admin() && !(exists(userPath(uid)) && protectedEmail(get(userPath(uid)).data.email));
     }
 

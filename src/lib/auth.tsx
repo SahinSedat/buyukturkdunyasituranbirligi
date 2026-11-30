@@ -167,10 +167,14 @@ async function joinTeamIfInvited(user: User): Promise<boolean> {
       bio: "",
       photoURL: user.photoURL || "",
       social: {},
+      listed: true,
+      showOnSite: true,
     });
   }
   b.update(doc(db, "staffInvites", email), { used: true, usedBy: user.uid });
   await b.commit();
+  // Daha önce ekipten çıkarılıp yeniden eklendiyse tekrar listele
+  if (prof?.exists() && prof.data().listed === false) await updateDoc(doc(db, "profiles", user.uid), { listed: true }).catch(() => {});
   return true;
 }
 

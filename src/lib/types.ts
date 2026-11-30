@@ -32,6 +32,10 @@ export interface Profile {
   bio: string;
   photoURL: string;
   social: Social;
+  /** Kişinin tercihi: "Yazarlarımız ve Yönetimimiz" listesinde görünsün mü (varsayılan: evet) */
+  showOnSite?: boolean;
+  /** Sistem: aktif ekip üyesi mi? Ekipten çıkarılınca / pasif yapılınca false olur */
+  listed?: boolean;
 }
 
 export interface Article {

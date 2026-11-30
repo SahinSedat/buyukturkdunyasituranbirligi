@@ -138,7 +138,55 @@ export default function ProfilePage() {
         </div>
       </div>
 
+      <VisibilityCard />
+
       <PasswordCard />
+    </div>
+  );
+}
+
+function VisibilityCard() {
+  const { user, profile } = useAuth();
+  const on = profile?.showOnSite !== false;
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function toggle() {
+    if (!user) return;
+    setBusy(true);
+    setError("");
+    try {
+      await updateDoc(doc(db, "profiles", user.uid), { showOnSite: !on });
+    } catch (e) {
+      setError(authErrorTR(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className={`card mt-6 flex flex-col gap-4 p-6 sm:flex-row sm:items-center ${on ? "border-emerald-300 bg-emerald-50/40" : ""}`}>
+      <div className="flex-1">
+        <h3 className="font-semibold text-slate-900">Profilim sitede görünsün mü?</h3>
+        <p className="mt-1 text-sm text-slate-500">
+          {on ? "Açık: " : "Kapalı: "}
+          <Link href="/dernegimiz#ekibimiz" target="_blank" className="text-brand underline">
+            Derneğimiz → Yazarlarımız ve Yönetimimiz
+          </Link>{" "}
+          bölümünde fotoğrafınız, adınız ve ünvanınız {on ? "görünüyor." : "görünmüyor."} Makalelerinizdeki yazar bilgisi her durumda görünür.
+        </p>
+        {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        disabled={busy || !profile}
+        onClick={toggle}
+        className={`relative h-8 w-14 shrink-0 rounded-full transition ${on ? "bg-emerald-500" : "bg-slate-300"} ${busy ? "opacity-60" : ""}`}
+      >
+        <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${on ? "left-7" : "left-1"}`} />
+      </button>
     </div>
   );
 }
