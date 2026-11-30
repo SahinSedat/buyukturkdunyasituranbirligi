@@ -10,7 +10,7 @@ import ImageField from "@/components/ImageField";
 import { useProfiles } from "@/components/hooks";
 import { Avatar, Badge, Notice, PageHeader, Spinner } from "@/components/ui";
 import { authErrorTR, useAuth } from "@/lib/auth";
-import { db } from "@/lib/firebase";
+import { db, isProtected } from "@/lib/firebase";
 import { fmtDate } from "@/lib/format";
 import type { Account, Invite, Profile, Role } from "@/lib/types";
 
@@ -74,6 +74,7 @@ function Team() {
   async function patch(id: string, data: Partial<Account>) {
     setError("");
     setMenu(null);
+    if (isProtected(members?.find((m) => m.id === id)?.email)) return setError("Bu hesap korumalıdır, değiştirilemez.");
     try {
       await updateDoc(doc(db, "users", id), data);
     } catch (e) {
@@ -83,6 +84,7 @@ function Team() {
 
   async function removeMember(m: Member) {
     setMenu(null);
+    if (isProtected(m.email)) return setError("Bu hesap korumalıdır, silinemez.");
     const name = profiles[m.id]?.name || m.email;
     if (!confirm(`${name} ekipten çıkarılsın mı? Panel erişimi kapanır; yazdığı makaleler sitede kalır.`)) return;
     try {
@@ -137,6 +139,7 @@ function Team() {
         {sorted.map((m) => {
           const p = profiles[m.id];
           const me = m.id === user?.uid;
+          const locked = isProtected(m.email);
           return (
             <div key={m.id} className="flex items-center gap-3 px-4 py-4 sm:px-5">
               <Avatar src={p?.photoURL} name={p?.name || m.email} size={44} className={m.active ? "" : "opacity-40"} />
@@ -144,6 +147,12 @@ function Team() {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium text-slate-900">{p?.name || "(isimsiz)"}</span>
                   {me && <span className="text-xs text-slate-400">(siz)</span>}
+                  {locked && (
+                    <Badge className="bg-slate-900 text-white">
+                      <ShieldCheck className="mr-1 inline h-3 w-3" />
+                      Korumalı
+                    </Badge>
+                  )}
                 </div>
                 <div className="truncate text-xs text-slate-500">
                   {p?.title || "—"} · {m.email}
@@ -175,7 +184,10 @@ function Team() {
                     <div className="fixed inset-0 z-10" onClick={() => setMenu(null)} />
                     <div className="absolute right-0 z-20 mt-1 w-60 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-lg">
                       <MenuItem icon={Pencil} onClick={() => { setMenu(null); setEditing(m.id); }}>Profili düzenle</MenuItem>
-                      {!me && (
+                      {locked && !me && (
+                        <div className="px-3 py-2 text-xs text-slate-500">Korumalı hesap: silinemez, pasif yapılamaz, rolü değiştirilemez.</div>
+                      )}
+                      {!me && !locked && (
                         <>
                           {m.role === "editor" && (
                             <MenuItem icon={Check} onClick={() => patch(m.id, { trusted: !m.trusted })}>

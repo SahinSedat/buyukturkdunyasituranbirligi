@@ -11,6 +11,10 @@ service cloud.firestore {
     function founder() {
       return signedIn() && request.auth.token.email == 'iletisim@turkdunyasituranbirligi.com';
     }
+    // Korumalı hesaplar: hiçbir yönetici/editör silemez, pasif yapamaz, rolünü değiştiremez
+    function protectedEmail(e) {
+      return e in ['iletisim@turkdunyasituranbirligi.com', 'sahinsedat778@gmail.com'];
+    }
     function userPath(uid) { return /databases/$(database)/documents/users/$(uid); }
     function hasAcct() { return signedIn() && exists(userPath(request.auth.uid)); }
     function acct() { return get(userPath(request.auth.uid)).data; }
@@ -54,8 +58,8 @@ service cloud.firestore {
             || validInvite()
             || (exists(staffInvitePath()) && validStaffInvite()))
         || admin();
-      // Admin kendi hesabını kilitleyemesin / rolünü düşüremesin
-      allow update, delete: if admin() && uid != request.auth.uid;
+      // Admin kendi hesabını kilitleyemesin / rolünü düşüremesin; korumalı hesaplara kimse dokunamaz
+      allow update, delete: if admin() && uid != request.auth.uid && !protectedEmail(resource.data.email);
     }
 
     // Herkese açık yazar profilleri (e-posta burada TUTULMAZ)
@@ -66,7 +70,7 @@ service cloud.firestore {
       allow read: if true;
       allow create: if okFields() && ((signedIn() && request.auth.uid == uid && existsAfter(userPath(uid))) || admin());
       allow update: if okFields() && ((signedIn() && request.auth.uid == uid && staff()) || admin());
-      allow delete: if admin();
+      allow delete: if admin() && !(exists(userPath(uid)) && protectedEmail(get(userPath(uid)).data.email));
     }
 
     // Admin'in oluşturduğu ekip hesaplarının şifreleri: sadece admin görür.
