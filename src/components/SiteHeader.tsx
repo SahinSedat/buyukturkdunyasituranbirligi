@@ -13,7 +13,7 @@ type NavItem = { label: string; href: string; children?: { label: string; href: 
 export default function SiteHeader({ s }: { s: SiteSettings }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, isStaff, loading } = useAuth();
+  const { user, isStaff, loading, member } = useAuth();
   const [open, setOpen] = useState(false);
   const [searching, setSearching] = useState(false);
   const [q, setQ] = useState("");
@@ -56,7 +56,9 @@ export default function SiteHeader({ s }: { s: SiteSettings }) {
     { label: "İletişim", href: "/iletisim" },
   ];
 
-  const account = !loading && user;
+  // Editörlük ile dernek üyeliği ayrı kanallar: "Hesabım" sadece dernek üyelik başvurusu yapmış kişilere görünür.
+  const hasMembership = !!member && member.status && member.status !== "none";
+  const account = !loading && user && (isStaff || hasMembership);
   const accountHref = isStaff ? "/panel" : "/hesabim";
   const accountLabel = isStaff ? "Panel" : "Hesabım";
 

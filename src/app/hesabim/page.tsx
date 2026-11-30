@@ -28,9 +28,12 @@ export default function AccountPage() {
     if (!loading && !user) router.replace("/giris?next=/hesabim");
   }, [loading, user, router]);
 
-  // Panelden eklenmiş ekip üyesinin henüz site kaydı yoksa oluştur
+  // Dernek üyelik kaydı yoksa oluştur. Ekip üyeleri (editör/yönetici) için otomatik açılmaz:
+  // editörlük ile dernek üyeliği ayrı kanallardır, isterlerse aşağıdaki butonla başvururlar.
+  const [startMembership, setStartMembership] = useState(false);
   useEffect(() => {
     if (loading || !user || member) return;
+    if (isStaff && !startMembership) return;
     const t = setTimeout(() => {
       setDoc(doc(db, "members", user.uid), {
         uid: user.uid,
@@ -42,9 +45,9 @@ export default function AccountPage() {
         consentAt: serverTimestamp(),
         createdAt: serverTimestamp(),
       }).catch(() => {});
-    }, 1500);
+    }, 800);
     return () => clearTimeout(t);
-  }, [loading, user, member]);
+  }, [loading, user, member, isStaff, startMembership]);
 
   useEffect(
     () =>
@@ -55,6 +58,29 @@ export default function AccountPage() {
       ),
     [],
   );
+
+  if (!loading && user && !member && isStaff && !startMembership) {
+    return (
+      <PublicShell s={settings}>
+        <main className="mx-auto max-w-lg px-4 py-16">
+          <div className="panel-dark space-y-4 p-6 text-center">
+            <h1 className="font-display text-xl font-bold text-white">Dernek üyeliği</h1>
+            <p className="text-sm text-slate-300">
+              Yayın ekibi hesabınız ile dernek üyeliği ayrı işlemlerdir. Panelinize gidebilir veya isterseniz dernek üyelik başvurusu başlatabilirsiniz.
+            </p>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Link href="/panel" className="btn-red">
+                Panele git
+              </Link>
+              <button className="btn-ghost-light" onClick={() => setStartMembership(true)}>
+                Dernek üyelik başvurusu başlat
+              </button>
+            </div>
+          </div>
+        </main>
+      </PublicShell>
+    );
+  }
 
   if (loading || !user || !member) {
     return (

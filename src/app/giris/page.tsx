@@ -2,7 +2,7 @@
 
 import { getRedirectResult, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { deleteDoc, doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
-import { ChevronDown, Clock, Loader2, ShieldAlert } from "lucide-react";
+import { Clock, Loader2, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -18,7 +18,6 @@ export default function LoginPage() {
   const { user, loading, isStaff, account } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
@@ -122,30 +121,30 @@ export default function LoginPage() {
         {error && <Notice kind="error">{error}</Notice>}
         {info && <Notice kind="success">{info}</Notice>}
 
-        <div className="border-t border-slate-100 pt-3">
-          <button type="button" onClick={() => setShowPw((x) => !x)} className="flex w-full items-center justify-between text-sm text-slate-500 hover:text-slate-800">
-            Şifre belirlediyseniz e-posta ve şifreyle girin
-            <ChevronDown className={`h-4 w-4 transition ${showPw ? "rotate-180" : ""}`} />
-          </button>
-          {showPw && (
-            <form onSubmit={submit} className="mt-4 space-y-4">
-              <div>
-                <label className="label">E-posta</label>
-                <input className="input" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-              </div>
-              <div>
-                <label className="label">Şifre</label>
-                <PasswordInput className="input" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-              </div>
-              <button className="btn-outline w-full" disabled={busy}>
-                {busy ? "Giriş yapılıyor..." : "Şifreyle giriş yap"}
-              </button>
-              <button type="button" onClick={reset} className="text-sm text-brand hover:underline">
-                Şifremi unuttum
-              </button>
-            </form>
-          )}
+        <div className="relative py-1 text-center text-xs uppercase tracking-widest text-slate-400">
+          <span className="relative z-10 bg-white px-3">veya e-posta ile</span>
+          <span className="absolute inset-x-0 top-1/2 h-px bg-slate-200" />
         </div>
+
+        <form onSubmit={submit} className="space-y-4">
+          <div>
+            <label className="label">E-posta</label>
+            <input className="input" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          </div>
+          <div>
+            <label className="label">Şifre</label>
+            <PasswordInput className="input" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+          </div>
+          <button className="btn-primary w-full" disabled={busy}>
+            {busy ? "Giriş yapılıyor..." : "Giriş yap"}
+          </button>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <button type="button" onClick={reset} className="text-brand hover:underline">
+              Şifremi unuttum
+            </button>
+            <span className="text-xs text-slate-400">Şifrenizi Profilim sayfasından belirleyebilirsiniz.</span>
+          </div>
+        </form>
 
       </div>
 
