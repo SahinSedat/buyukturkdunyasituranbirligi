@@ -1,13 +1,12 @@
 "use client";
 
-import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "firebase/auth";
-import { doc, serverTimestamp, updateDoc } from "firebase/firestore";
+import { doc, updateDoc } from "firebase/firestore";
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import ImageField from "@/components/ImageField";
 import { Notice, PageHeader, Spinner } from "@/components/ui";
-import { authErrorTR, useAuth } from "@/lib/auth";
+import { authErrorTR, hasPassword, setAccountPassword, useAuth } from "@/lib/auth";
 import { auth } from "@/lib/client";
 import { db } from "@/lib/firebase";
 import { SOCIAL_FIELDS, type Profile } from "@/lib/types";
@@ -145,6 +144,8 @@ export default function ProfilePage() {
 }
 
 function PasswordCard() {
+  const { user } = useAuth();
+  const [has, setHas] = useState(hasPassword(user));
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [next2, setNext2] = useState("");
@@ -154,19 +155,18 @@ function PasswordCard() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setMsg(null);
-    if (next !== next2) return setMsg({ kind: "error", text: "Yeni şifreler aynı değil." });
+    if (next.length < 6) return setMsg({ kind: "error", text: "Şifre en az 6 karakter olmalı." });
+    if (next !== next2) return setMsg({ kind: "error", text: "Şifreler aynı değil." });
     const u = auth.currentUser;
     if (!u?.email) return;
     setBusy(true);
     try {
-      await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, current));
-      await updatePassword(u, next);
-      // Admin'in gördüğü şifre kaydı varsa güncel tut
-      await updateDoc(doc(db, "staffCredentials", u.uid), { password: next, updatedAt: serverTimestamp() }).catch(() => {});
+      await setAccountPassword(u, next, has ? current : undefined);
       setCurrent("");
       setNext("");
       setNext2("");
-      setMsg({ kind: "success", text: "Şifreniz değiştirildi." });
+      setMsg({ kind: "success", text: has ? "Şifreniz değiştirildi." : "Şifreniz belirlendi. Artık e-posta ve şifreyle de giriş yapabilirsiniz." });
+      setHas(true);
     } catch (err) {
       setMsg({ kind: "error", text: authErrorTR(err) });
     } finally {
@@ -176,25 +176,32 @@ function PasswordCard() {
 
   return (
     <form onSubmit={submit} className="card mt-6 p-6">
-      <h3 className="mb-4 font-semibold text-slate-900">Şifre değiştir</h3>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <h3 className="font-semibold text-slate-900">{has ? "Şifre değiştir" : "Şifre belirle"}</h3>
+      <p className="hint mb-4">
+        {has
+          ? "Google ile girişiniz de çalışmaya devam eder."
+          : "Google hesabınızla giriş yapıyorsunuz. İsterseniz bir şifre belirleyerek e-posta + şifre ile de giriş yapabilirsiniz (isteğe bağlı)."}
+      </p>
+      <div className={`grid gap-4 ${has ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+        {has && (
+          <div>
+            <label className="label">Mevcut şifre</label>
+            <PasswordInput className="input" required value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />
+          </div>
+        )}
         <div>
-          <label className="label">Mevcut şifre</label>
-          <PasswordInput className="input" required value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />
-        </div>
-        <div>
-          <label className="label">Yeni şifre</label>
+          <label className="label">{has ? "Yeni şifre" : "Şifre"}</label>
           <PasswordInput className="input" minLength={6} required value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" />
         </div>
         <div>
-          <label className="label">Yeni şifre (tekrar)</label>
+          <label className="label">{has ? "Yeni şifre (tekrar)" : "Şifre (tekrar)"}</label>
           <PasswordInput className="input" minLength={6} required value={next2} onChange={(e) => setNext2(e.target.value)} autoComplete="new-password" />
         </div>
       </div>
-      <div className="mt-4 flex items-center justify-end gap-3">
+      <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
         {msg && <span className={`text-sm ${msg.kind === "error" ? "text-red-600" : "text-emerald-600"}`}>{msg.text}</span>}
         <button className="btn-outline" disabled={busy}>
-          Şifreyi değiştir
+          {busy ? "Kaydediliyor..." : has ? "Şifreyi değiştir" : "Şifreyi belirle"}
         </button>
       </div>
     </form>

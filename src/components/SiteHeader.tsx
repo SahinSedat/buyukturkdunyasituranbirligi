@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { ChevronDown, House, LayoutDashboard, Menu, Search, User, UserPlus, X } from "lucide-react";
+import { ChevronDown, House, LayoutDashboard, Menu, Search, User, PenLine, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -122,14 +122,9 @@ export default function SiteHeader({ s }: { s: SiteSettings }) {
               {isStaff ? <LayoutDashboard className="h-4 w-4" /> : <User className="h-4 w-4" />} {accountLabel}
             </Link>
           ) : (
-            <>
-              <Link href="/giris" className="btn-ghost-light hidden md:inline-flex" title="Üye Girişi">
-                <User className="h-4 w-4" /> <span className="2xl:inline xl:hidden">Üye Girişi</span>
-              </Link>
-              <Link href="/kayit" className="btn-red hidden sm:inline-flex">
-                <UserPlus className="h-4 w-4" /> Üye Ol
-              </Link>
-            </>
+            <Link href="/giris" className="btn-red hidden sm:inline-flex" title="Editör Girişi">
+              <PenLine className="h-4 w-4" /> Editör Girişi
+            </Link>
           )}
           <button className="rounded-lg p-2.5 text-white hover:bg-white/5 xl:hidden" aria-label="Menü" onClick={() => setOpen(true)}>
             <Menu className="h-6 w-6" />
@@ -175,14 +170,9 @@ export default function SiteHeader({ s }: { s: SiteSettings }) {
                   <User className="h-4 w-4" /> {accountLabel}
                 </Link>
               ) : (
-                <>
-                  <Link href="/giris" className="btn-ghost-light">
-                    <User className="h-4 w-4" /> Üye Girişi
-                  </Link>
-                  <Link href="/kayit" className="btn-red">
-                    <UserPlus className="h-4 w-4" /> Üye Ol
-                  </Link>
-                </>
+                <Link href="/giris" className="btn-red">
+                  <PenLine className="h-4 w-4" /> Editör Girişi
+                </Link>
               )}
             </div>
           </div>

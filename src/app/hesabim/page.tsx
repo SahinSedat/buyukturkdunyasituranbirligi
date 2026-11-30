@@ -11,9 +11,9 @@ import MembershipApplication from "@/components/MembershipApplication";
 import { BankCards, FilePick, PollCard } from "@/components/PublicUI";
 import { PublicShell } from "@/components/SiteChrome";
 import { Spinner } from "@/components/ui";
-import { authErrorTR, bootstrapFounder, useAuth } from "@/lib/auth";
+import { authErrorTR, useAuth } from "@/lib/auth";
 import { auth } from "@/lib/client";
-import { db, FOUNDER_EMAIL } from "@/lib/firebase";
+import { db } from "@/lib/firebase";
 import { fmtDate, toDate } from "@/lib/format";
 import { ASSOC_STATUS_LABEL, PAYMENT_STATUS_LABEL, type Member, type Payment, type Poll } from "@/lib/types";
 import { fileUrl, uploadPrivate } from "@/lib/upload";
@@ -27,15 +27,6 @@ export default function AccountPage() {
   useEffect(() => {
     if (!loading && !user) router.replace("/giris?next=/hesabim");
   }, [loading, user, router]);
-
-  // Kurucu e-postası "Üye Ol" ile kayıt olduysa yönetici yetkisini otomatik etkinleştir
-  useEffect(() => {
-    if (loading || !user || account || !FOUNDER_EMAIL) return;
-    if ((user.email || "").toLowerCase() !== FOUNDER_EMAIL) return;
-    bootstrapFounder(user, member?.name || "")
-      .then(() => router.replace("/panel"))
-      .catch(() => {});
-  }, [loading, user, account, member?.name, router]);
 
   // Panelden eklenmiş ekip üyesinin henüz site kaydı yoksa oluştur
   useEffect(() => {

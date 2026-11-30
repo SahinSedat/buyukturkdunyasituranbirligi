@@ -90,7 +90,8 @@ function Player({ tracks }: { tracks: MusicTrack[] }) {
       if (root.current?.contains(e.target as Node)) return;
       tryPlay();
     };
-    const evs = ["pointerdown", "keydown", "touchstart"] as const;
+    // Tarayıcının "kullanıcı etkileşimi" saydığı olaylar
+    const evs = ["pointerdown", "pointerup", "mousedown", "click", "keydown", "touchend"] as const;
     evs.forEach((ev) => document.addEventListener(ev, h, { capture: true }));
     return () => evs.forEach((ev) => document.removeEventListener(ev, h, { capture: true }));
   }, [blocked, tryPlay]);
@@ -222,11 +223,17 @@ function Player({ tracks }: { tracks: MusicTrack[] }) {
                 {track.title}
               </div>
               <div className="text-[11px] uppercase tracking-[0.2em] text-gold/80">
-                {blocked && wantPlay.current ? "Başlatmak için dokunun" : `${i + 1} / ${tracks.length} · Turan Kengeşi`}
+                {blocked && wantPlay.current && !playing ? "▶ Sayfaya dokununca başlar" : `${i + 1} / ${tracks.length} · Turan Kengeşi`}
               </div>
             </div>
-            <button onClick={() => setCollapsed(true)} aria-label="Küçült" title="Küçült" className="rounded-full p-1.5 text-slate-400 hover:bg-white/10 hover:text-white">
-              <ChevronDown className="h-5 w-5" />
+            <button
+              onClick={() => setCollapsed(true)}
+              aria-label="Oynatıcıyı küçült"
+              title="Oynatıcıyı küçült"
+              className="flex shrink-0 flex-col items-center rounded-lg px-1.5 py-1 text-slate-400 transition hover:bg-white/10 hover:text-white"
+            >
+              <ChevronDown className="h-4 w-4" />
+              <span className="text-[10px] font-medium leading-none">Küçült</span>
             </button>
           </div>
 
@@ -260,7 +267,10 @@ function Player({ tracks }: { tracks: MusicTrack[] }) {
               <button
                 onClick={toggle}
                 aria-label={playing ? "Durdur" : "Çal"}
-                className="mx-1 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-b from-[#e6c65c] to-[#b8891a] text-navy-950 shadow-lg transition hover:scale-105"
+                className={clsx(
+                  "relative mx-1 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-b from-[#e6c65c] to-[#b8891a] text-navy-950 shadow-lg transition hover:scale-105",
+                  blocked && wantPlay.current && !playing && "ring-4 ring-gold/40 animate-pulse",
+                )}
               >
                 {playing ? <Pause className="h-5 w-5 fill-current" /> : <Play className="ml-0.5 h-5 w-5 fill-current" />}
               </button>

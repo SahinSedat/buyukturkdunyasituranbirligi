@@ -1,10 +1,13 @@
 "use client";
 
-import { onAuthStateChanged, type User } from "firebase/auth";
-import { doc, onSnapshot, serverTimestamp, writeBatch } from "firebase/firestore";
+import {
+  EmailAuthProvider, GoogleAuthProvider, linkWithCredential, onAuthStateChanged, reauthenticateWithCredential, reauthenticateWithPopup,
+  signInWithPopup, signInWithRedirect, updatePassword, type User,
+} from "firebase/auth";
+import { doc, getDoc, onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch } from "firebase/firestore";
 import { createContext, useContext, useEffect, useState } from "react";
 import { auth } from "./client";
-import { db } from "./firebase";
+import { db, FOUNDER_EMAIL } from "./firebase";
 import { DEFAULT_SETTINGS, type Account, type Member, type Profile, type SiteSettings } from "./types";
 
 type Ctx = {
@@ -61,7 +64,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!user) return;
     const u1 = onSnapshot(
       doc(db, "users", user.uid),
-      (s) => {
+      async (s) => {
+        if (!s.exists() && !s.metadata?.fromCache) {
+          // Hesap yoksa: kurucu ise yönetici yap, ekibe davet edilmişse (Gmail) hesabı otomatik aç
+          const joined = await joinTeamIfInvited(user).catch(() => false);
+          if (joined) return; // users belgesi oluşunca bu dinleyici tekrar tetiklenir
+        }
         setAccount(s.exists() ? (s.data() as Account) : null);
         setAcctReady(true);
       },
@@ -110,6 +118,90 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
 export const useAuth = () => useContext(AuthContext);
 
+/** Google ile giriş (açılır pencere engellenirse yönlendirme ile) */
+export async function signInWithGoogle() {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  try {
+    return await signInWithPopup(auth, provider);
+  } catch (e) {
+    const code = (e as { code?: string }).code || "";
+    if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+      await signInWithRedirect(auth, provider);
+      return null;
+    }
+    throw e;
+  }
+}
+
+const emailOf = (u: User) => (u.email || "").trim().toLowerCase();
+
+/**
+ * Giriş yapan kişinin panel hesabı yoksa:
+ * - kurucu e-postasıysa yönetici hesabı açılır,
+ * - staffInvites/{gmail} kaydı varsa (admin ekibe eklemiş) editör/yönetici hesabı açılır.
+ */
+async function joinTeamIfInvited(user: User): Promise<boolean> {
+  const email = emailOf(user);
+  if (!email) return false;
+  if (FOUNDER_EMAIL && email === FOUNDER_EMAIL) {
+    await bootstrapFounder(user, user.displayName || "");
+    return true;
+  }
+  const inv = await getDoc(doc(db, "staffInvites", email));
+  if (!inv.exists() || inv.data().used) return false;
+  const d = inv.data() as { role: "admin" | "editor"; name?: string; title?: string };
+  const prof = await getDoc(doc(db, "profiles", user.uid)).catch(() => null);
+  const b = writeBatch(db);
+  b.set(doc(db, "users", user.uid), {
+    role: d.role,
+    active: true,
+    trusted: d.role === "admin",
+    email,
+    createdAt: serverTimestamp(),
+  });
+  if (!prof?.exists()) {
+    b.set(doc(db, "profiles", user.uid), {
+      name: d.name || user.displayName || "",
+      title: d.title || "",
+      bio: "",
+      photoURL: user.photoURL || "",
+      social: {},
+    });
+  }
+  b.update(doc(db, "staffInvites", email), { used: true, usedBy: user.uid });
+  await b.commit();
+  return true;
+}
+
+export const hasPassword = (u: User | null) => !!u?.providerData?.some((p) => p.providerId === "password");
+
+/**
+ * Şifre belirle / değiştir. Google ile giren kullanıcıya şifre eklenir (sonra e-posta + şifreyle de girebilir).
+ * Admin'in ekip listesinde gördüğü şifre kaydı da güncellenir.
+ */
+export async function setAccountPassword(user: User, next: string, current?: string) {
+  const email = user.email || "";
+  if (hasPassword(user)) {
+    if (current) await reauthenticateWithCredential(user, EmailAuthProvider.credential(email, current));
+    await updatePassword(user, next);
+  } else {
+    const cred = EmailAuthProvider.credential(email, next);
+    try {
+      await linkWithCredential(user, cred);
+    } catch (e) {
+      if ((e as { code?: string }).code !== "auth/requires-recent-login") throw e;
+      await reauthenticateWithPopup(user, new GoogleAuthProvider());
+      await linkWithCredential(user, cred);
+    }
+    await user.reload?.().catch(() => {});
+  }
+  const ref = doc(db, "staffCredentials", user.uid);
+  await updateDoc(ref, { password: next, updatedAt: serverTimestamp() }).catch(() =>
+    setDoc(ref, { email: email.toLowerCase(), password: next, updatedAt: serverTimestamp() }).catch(() => {}),
+  );
+}
+
 /** Kurucu yönetici hesabını oluşturur (sadece FOUNDER_EMAIL için kurallarca izinli). */
 export async function bootstrapFounder(user: User, name: string) {
   const b = writeBatch(db);
@@ -141,6 +233,14 @@ export function authErrorTR(e: unknown): string {
     "auth/invalid-email": "Geçersiz e-posta adresi.",
     "auth/too-many-requests": "Çok fazla deneme yapıldı, biraz sonra tekrar deneyin.",
     "auth/requires-recent-login": "Güvenlik için çıkış yapıp tekrar giriş yapın.",
+    "auth/popup-closed-by-user": "Google penceresi kapatıldı, tekrar deneyin.",
+    "auth/cancelled-popup-request": "Google penceresi kapatıldı, tekrar deneyin.",
+    "auth/operation-not-allowed": "Google ile giriş henüz etkinleştirilmedi (Firebase ayarı).",
+    "auth/unauthorized-domain": "Bu alan adı Firebase'de yetkili değil.",
+    "auth/account-exists-with-different-credential": "Bu e-posta başka bir giriş yöntemiyle kayıtlı.",
+    "auth/credential-already-in-use": "Bu şifre/e-posta başka bir hesaba bağlı.",
+    "auth/provider-already-linked": "Bu hesapta zaten şifre var.",
+    "auth/network-request-failed": "İnternet bağlantısı sorunu, tekrar deneyin.",
     "permission-denied": "Bu işlem için yetkiniz yok.",
   };
   return map[code] || (e instanceof Error ? e.message : "Bir hata oluştu.");

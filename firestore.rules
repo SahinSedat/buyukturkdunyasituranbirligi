@@ -27,6 +27,19 @@ service cloud.firestore {
         && request.resource.data.trusted == false;
     }
 
+    // Admin'in Gmail ile ekibe eklediği kişi: ilk Google girişinde kendi hesabını bu kayda göre açabilir
+    function myEmail() { return request.auth.token.email.lower(); }
+    function staffInvitePath() { return /databases/$(database)/documents/staffInvites/$(myEmail()); }
+    function validStaffInvite() {
+      let inv = get(staffInvitePath()).data;
+      return request.auth.token.email_verified == true
+        && inv.used == false
+        && request.resource.data.role == inv.role
+        && request.resource.data.active == true
+        && request.resource.data.trusted == (inv.role == 'admin')
+        && request.resource.data.email == myEmail();
+    }
+
     // Site ayarları: herkes okur, sadece admin değiştirir
     match /settings/{id} {
       allow read: if true;
@@ -37,7 +50,9 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if (signedIn() && request.auth.uid == uid) || admin();
       allow create: if signedIn() && request.auth.uid == uid
-        && ((founder() && request.resource.data.role == 'admin') || validInvite())
+        && ((founder() && request.resource.data.role == 'admin')
+            || validInvite()
+            || (exists(staffInvitePath()) && validStaffInvite()))
         || admin();
       // Admin kendi hesabını kilitleyemesin / rolünü düşüremesin
       allow update, delete: if admin() && uid != request.auth.uid;
@@ -57,10 +72,27 @@ service cloud.firestore {
     // Admin'in oluşturduğu ekip hesaplarının şifreleri: sadece admin görür.
     // Kişi kendi şifresini değiştirince kayıt güncellenebilsin diye yalnız 'password' alanını değiştirebilir.
     match /staffCredentials/{uid} {
-      allow read, create, delete: if admin();
+      allow read, delete: if admin();
+      allow create: if admin() || (
+        signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'password', 'updatedAt'])
+      );
       allow update: if admin() || (
         signedIn() && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['password', 'updatedAt'])
+      );
+    }
+
+    // Gmail ile ekip daveti (belge kimliği = küçük harf e-posta)
+    match /staffInvites/{email} {
+      allow read: if admin() || (signedIn() && myEmail() == email);
+      allow create, delete: if admin();
+      allow update: if admin() || (
+        signedIn() && myEmail() == email
+        && resource.data.used == false
+        && request.resource.data.used == true
+        && request.resource.data.usedBy == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'usedBy'])
       );
     }
 

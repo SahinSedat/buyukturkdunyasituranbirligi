@@ -68,4 +68,27 @@ export async function updatePassword(u: U, password: string) {
   await call({ op: "setPassword", uid: u.uid, password });
 }
 
-export type User = U;
+export class GoogleAuthProvider {
+  setCustomParameters() {}
+}
+
+/** Demo: Google girişi yerine e-posta sorar */
+export async function signInWithPopup() {
+  const email = typeof window !== "undefined" ? window.prompt("DEMO — Google hesabı e-postası:", "admin@turankengesi.org") : null;
+  if (!email) throw Object.assign(new Error("İptal edildi"), { code: "auth/popup-closed-by-user" });
+  const u = await call<U>({ op: "google", email });
+  setUser(u);
+  return { user: u };
+}
+export const signInWithRedirect = signInWithPopup;
+export async function getRedirectResult() {
+  return null;
+}
+export const reauthenticateWithPopup = signInWithPopup;
+
+export async function linkWithCredential(u: U, cred: { email: string; password: string }) {
+  await call({ op: "setPassword", uid: u.uid, password: cred.password });
+  return { user: u };
+}
+
+export type User = U & { providerData?: { providerId: string }[] };

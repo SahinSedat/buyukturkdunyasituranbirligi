@@ -1,9 +1,9 @@
 "use client";
 
 import {
-  addDoc, collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, updateDoc, where, writeBatch,
+  collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where,
 } from "firebase/firestore";
-import { Check, Copy, KeyRound, Mail, MoreHorizontal, Pencil, Plus, RefreshCw, ShieldCheck, Trash2, X } from "lucide-react";
+import { Check, Copy, KeyRound, MoreHorizontal, Pencil, Plus, ShieldCheck, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import AdminOnly from "@/components/AdminOnly";
 import ImageField from "@/components/ImageField";
@@ -12,7 +12,6 @@ import { Avatar, Badge, Notice, PageHeader, Spinner } from "@/components/ui";
 import { authErrorTR, useAuth } from "@/lib/auth";
 import { db } from "@/lib/firebase";
 import { fmtDate } from "@/lib/format";
-import { createLoginAccount, EmailExistsError, suggestPassword } from "@/lib/staffAccount";
 import type { Account, Invite, Profile, Role } from "@/lib/types";
 
 type Member = Account & { id: string };
@@ -45,7 +44,7 @@ function Team() {
   );
   useEffect(
     () =>
-      onSnapshot(query(collection(db, "invites"), where("used", "==", false)), (s) =>
+      onSnapshot(query(collection(db, "staffInvites"), where("used", "==", false)), (s) =>
         setInvites(s.docs.map((d) => ({ ...(d.data() as Invite), id: d.id }))),
       ),
     [],
@@ -186,7 +185,8 @@ function Team() {
 
       {invites.length > 0 && (
         <section className="mt-8">
-          <h2 className="mb-3 font-semibold text-slate-900">Bekleyen davetler</h2>
+          <h2 className="mb-1 font-semibold text-slate-900">İlk girişi bekleyenler</h2>
+          <p className="mb-3 text-sm text-slate-500">Bu kişiler Google ile ilk giriş yaptığında panelleri otomatik açılır.</p>
           <div className="card divide-y divide-slate-100">
             {invites.map((i) => (
               <InviteRow key={i.id} invite={i} siteName={settings.name} />
@@ -195,7 +195,7 @@ function Team() {
         </section>
       )}
 
-      {showInvite && <InviteDialog onClose={() => setShowInvite(false)} siteName={settings.name} />}
+      {showInvite && <InviteDialog onClose={() => setShowInvite(false)} siteName={settings.name} existing={members.map((m) => m.email)} />}
       {editing && (
         <ProfileDialog uid={editing} profile={profiles[editing]} onClose={() => setEditing(null)} />
       )}
@@ -210,16 +210,6 @@ function MenuItem({ icon: Icon, children, onClick, danger }: { icon: React.Eleme
       {children}
     </button>
   );
-}
-
-function inviteLink(id: string) {
-  return `${window.location.origin}/davet/${id}`;
-}
-
-function mailto(i: { email: string; name: string; role: Role }, link: string, siteName: string) {
-  const subject = `${siteName} yayın ekibine davet`;
-  const body = `Merhaba ${i.name || ""},\n\n${siteName} sitesine ${i.role === "admin" ? "yönetici" : "editör"} olarak davet edildiniz. Aşağıdaki bağlantıdan hesabınızı oluşturabilirsiniz:\n\n${link}\n\nHesabınızı oluşturduktan sonra profil fotoğrafınızı yükleyip makale yazmaya başlayabilirsiniz.\n\nSaygılarımızla`;
-  return `mailto:${i.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 function CopyIcon({ text }: { text: string }) {
@@ -258,8 +248,13 @@ function CopyButton({ text, label = "Bağlantıyı kopyala" }: { text: string; l
   );
 }
 
+function loginText(siteName: string, email: string) {
+  const url = `${window.location.origin}/giris`;
+  return `${siteName} yayın ekibine eklendiniz.\n\nGiriş adresi: ${url}\n“Google ile giriş yap” butonuna basıp ${email} Gmail hesabınızı seçmeniz yeterli. Panel otomatik açılır; isterseniz Profilim sayfasından şifre de belirleyebilirsiniz.`;
+}
+
 function InviteRow({ invite, siteName }: { invite: Invite; siteName: string }) {
-  const link = inviteLink(invite.id);
+  const text = loginText(siteName, invite.email);
   return (
     <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:px-5">
       <div className="min-w-0 flex-1">
@@ -269,14 +264,11 @@ function InviteRow({ invite, siteName }: { invite: Invite; siteName: string }) {
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
-        <CopyButton text={link} />
-        <a className="btn-outline" href={mailto(invite, link, siteName)}>
-          <Mail className="h-4 w-4" /> E-posta
+        <CopyButton text={text} label="Mesajı kopyala" />
+        <a className="btn-outline" target="_blank" href={`https://wa.me/?text=${encodeURIComponent(text)}`}>
+          WhatsApp
         </a>
-        <button
-          className="btn-danger"
-          onClick={() => confirm("Davet iptal edilsin mi?") && deleteDoc(doc(db, "invites", invite.id))}
-        >
+        <button className="btn-danger" onClick={() => confirm("Ekleme iptal edilsin mi?") && deleteDoc(doc(db, "staffInvites", invite.id))}>
           İptal
         </button>
       </div>
@@ -300,76 +292,52 @@ function Dialog({ title, onClose, children }: { title: string; onClose: () => vo
   );
 }
 
-function InviteDialog({ onClose, siteName }: { onClose: () => void; siteName: string }) {
+function InviteDialog({ onClose, siteName, existing }: { onClose: () => void; siteName: string; existing: string[] }) {
   const { user } = useAuth();
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [pwTouched, setPwTouched] = useState(false);
   const [name, setName] = useState("");
   const [title, setTitle] = useState("");
   const [role, setRole] = useState<Role>("editor");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [done, setDone] = useState<{ email: string; password: string; name: string } | null>(null);
-  const [invite, setInvite] = useState<{ id: string; email: string; name: string; role: Role } | null>(null);
-
-  function onEmail(v: string) {
-    setEmail(v);
-    if (!pwTouched) setPassword(v.includes("@") || v.length > 2 ? suggestPassword(v) : "");
-  }
+  const [done, setDone] = useState<{ email: string; name: string } | null>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     const mail = email.trim().toLowerCase();
-    if (password.length < 6) return setError("Şifre en az 6 karakter olmalı.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return setError("Geçerli bir e-posta adresi yazın.");
+    if (existing.some((x) => (x || "").toLowerCase() === mail)) return setError("Bu e-posta zaten yayın ekibinde.");
     setBusy(true);
     try {
-      const uid = await createLoginAccount(mail, password);
-      const b = writeBatch(db);
-      b.set(doc(db, "users", uid), { role, active: true, trusted: role === "admin", email: mail, createdBy: user!.uid, createdAt: serverTimestamp() });
-      b.set(doc(db, "profiles", uid), { name: name.trim(), title: title.trim(), bio: "", photoURL: "", social: {} });
-      b.set(doc(db, "staffCredentials", uid), { email: mail, password, updatedAt: serverTimestamp() });
-      await b.commit();
-      setDone({ email: mail, password, name: name.trim() });
+      await setDoc(doc(db, "staffInvites", mail), {
+        email: mail,
+        name: name.trim(),
+        title: title.trim(),
+        role,
+        used: false,
+        createdBy: user!.uid,
+        createdAt: serverTimestamp(),
+      });
+      setDone({ email: mail, name: name.trim() });
     } catch (err) {
-      if (err instanceof EmailExistsError) {
-        // Bu e-postayla zaten hesap var (ör. siteye üye olmuş): şifresini bilemeyiz, davet bağlantısıyla ekibe katılır.
-        try {
-          const data = { email: mail, name: name.trim(), title: title.trim(), role, used: false, createdBy: user!.uid, createdAt: serverTimestamp() };
-          const r = await addDoc(collection(db, "invites"), data);
-          setInvite({ id: r.id, ...data });
-        } catch (e2) {
-          setError(authErrorTR(e2));
-        }
-      } else {
-        setError(err instanceof Error && !("code" in err) ? err.message : authErrorTR(err));
-      }
+      setError(authErrorTR(err));
     } finally {
       setBusy(false);
     }
   }
 
   if (done) {
-    const loginUrl = `${window.location.origin}/giris`;
-    const text = `${siteName} yönetim paneli giriş bilgileriniz:\n\nAdres: ${loginUrl}\nE-posta: ${done.email}\nŞifre: ${done.password}`;
+    const text = loginText(siteName, done.email);
     return (
-      <Dialog title="Hesap oluşturuldu" onClose={onClose}>
+      <Dialog title="Ekibe eklendi" onClose={onClose}>
         <p className="text-sm text-slate-600">
-          <strong>{done.name || done.email}</strong> artık aşağıdaki bilgilerle panele giriş yapabilir. Şifre ekip listesinde her zaman görünür.
+          <strong>{done.name || done.email}</strong> eklendi. Kişi <strong>{window.location.origin}/giris</strong> adresinde{" "}
+          <em>“Google ile giriş yap”</em> deyip <strong>{done.email}</strong> hesabını seçtiği an paneli açılır. Şifre gerekmez; isterse sonradan Profilim sayfasından şifre belirleyebilir.
         </p>
-        <div className="mt-4 space-y-2 rounded-lg bg-slate-50 p-3 text-sm">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-slate-500">E-posta</span>
-            <span className="flex items-center gap-1 font-mono text-slate-800">{done.email} <CopyIcon text={done.email} /></span>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-slate-500">Şifre</span>
-            <span className="flex items-center gap-1 font-mono text-base font-semibold text-slate-900">{done.password} <CopyIcon text={done.password} /></span>
-          </div>
-        </div>
+        <div className="mt-4 whitespace-pre-line rounded-lg bg-slate-50 p-3 text-xs text-slate-700">{text}</div>
         <div className="mt-4 flex flex-wrap gap-2">
-          <CopyButton text={text} label="Giriş bilgilerini kopyala" />
+          <CopyButton text={text} label="Mesajı kopyala" />
           <a className="btn-outline" target="_blank" href={`https://wa.me/?text=${encodeURIComponent(text)}`}>
             WhatsApp
           </a>
@@ -379,54 +347,13 @@ function InviteDialog({ onClose, siteName }: { onClose: () => void; siteName: st
     );
   }
 
-  if (invite) {
-    const link = inviteLink(invite.id);
-    return (
-      <Dialog title="Bu e-posta zaten kayıtlı" onClose={onClose}>
-        <p className="text-sm text-slate-600">
-          <strong>{invite.email}</strong> ile sitede zaten bir hesap var, bu yüzden yeni şifre verilemedi. Aşağıdaki davet bağlantısını gönderin;
-          kişi kendi mevcut şifresiyle bağlantıya girince ekibe katılır.
-        </p>
-        <div className="mt-4 break-all rounded-lg bg-slate-50 p-3 font-mono text-xs text-slate-700">{link}</div>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <CopyButton text={link} />
-          <a className="btn-primary" href={mailto(invite, link, siteName)}>
-            <Mail className="h-4 w-4" /> E-posta ile gönder
-          </a>
-          <a className="btn-outline" target="_blank" href={`https://wa.me/?text=${encodeURIComponent(`${siteName} yayın ekibine davet bağlantınız: ${link}`)}`}>
-            WhatsApp
-          </a>
-        </div>
-      </Dialog>
-    );
-  }
-
   return (
-    <Dialog title="Yeni editör ekle" onClose={onClose}>
+    <Dialog title="Yeni editör / yönetici ekle" onClose={onClose}>
       <form onSubmit={submit} className="space-y-4">
         <div>
-          <label className="label">E-posta adresi (Gmail vb.)</label>
-          <input className="input" type="email" required value={email} onChange={(e) => onEmail(e.target.value)} placeholder="ornek@gmail.com" />
-        </div>
-        <div>
-          <label className="label">Şifre</label>
-          <div className="flex gap-2">
-            <input
-              className="input font-mono"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => {
-                setPwTouched(true);
-                setPassword(e.target.value);
-              }}
-            />
-            <button type="button" className="btn-outline px-3" title="Yeni şifre üret" onClick={() => { setPwTouched(false); setPassword(suggestPassword(email)); }}>
-              <RefreshCw className="h-4 w-4" />
-            </button>
-            <CopyIconBox text={password} />
-          </div>
-          <p className="hint">E-postadan otomatik üretilir, isterseniz değiştirebilirsiniz.</p>
+          <label className="label">Gmail adresi</label>
+          <input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="ornek@gmail.com" />
+          <p className="hint">Kişi bu Google hesabıyla giriş yapacak.</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
@@ -461,30 +388,11 @@ function InviteDialog({ onClose, siteName }: { onClose: () => void; siteName: st
             Vazgeç
           </button>
           <button className="btn-primary" disabled={busy}>
-            {busy ? "Oluşturuluyor..." : "Hesabı oluştur"}
+            {busy ? "Ekleniyor..." : "Ekibe ekle"}
           </button>
         </div>
       </form>
     </Dialog>
-  );
-}
-
-function CopyIconBox({ text }: { text: string }) {
-  const [done, setDone] = useState(false);
-  return (
-    <button
-      type="button"
-      className="btn-outline px-3"
-      title="Şifreyi kopyala"
-      disabled={!text}
-      onClick={async () => {
-        await navigator.clipboard.writeText(text);
-        setDone(true);
-        setTimeout(() => setDone(false), 1500);
-      }}
-    >
-      {done ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
-    </button>
   );
 }
 

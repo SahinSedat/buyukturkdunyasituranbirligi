@@ -50,7 +50,7 @@ export default async function MembershipPage() {
               <Search className="h-4 w-4" /> Üyelik sorgula
             </Link>
           </div>
-          <p className="mt-3 text-center text-xs text-slate-500">Hesabınız yoksa “Başvuruya başla” sizi önce giriş/kayıt sayfasına yönlendirir.</p>
+          <p className="mt-3 text-center text-xs text-slate-500">“Başvuruya başla” sizi Google hesabınızla giriş yapmanız için yönlendirir.</p>
         </section>
 
         <section className="gold-border grid gap-4 rounded-2xl bg-navy-900/80 p-6 sm:grid-cols-3">

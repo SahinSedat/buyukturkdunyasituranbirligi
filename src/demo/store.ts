@@ -119,6 +119,16 @@ export function handle(b: any): any {
       if (!u || u.password !== b.password) throw new DemoError("auth/invalid-credential", "E-posta veya şifre hatalı.");
       return { uid: u.uid, email: u.email };
     }
+    case "google": {
+      const email = String(b.email).toLowerCase().trim();
+      let u = Object.values(d.auth).find((x) => x.email === email);
+      if (!u) {
+        const uid = "u-" + Math.random().toString(36).slice(2, 12);
+        u = d.auth[uid] = { uid, email, password: "demo1234" };
+        save();
+      }
+      return { uid: u.uid, email: u.email };
+    }
     case "signUp": {
       const email = String(b.email).toLowerCase().trim();
       if (Object.values(d.auth).some((x) => x.email === email)) throw new DemoError("auth/email-already-in-use", "Bu e-posta kullanımda.");
